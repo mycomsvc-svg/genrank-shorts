@@ -138,6 +138,7 @@ function clip(text, max) {
 }
 function wrap(text, max) {
   const out = []; let line = '';
+  text = text.replace(/ (\S{1,2})$/, '\u00a0$1'); // 짧은 끝말이 혼자 다음 줄로 떨어지지 않게
   for (const w of text.split(/ +/)) {
     const next = line ? line + ' ' + w : w;
     if (g.measureText(next).width <= max) { line = next; continue; }
@@ -231,7 +232,12 @@ function drawBattle(t) {
     g.globalAlpha = s; g.fillStyle = k ? c.fg : c.hot;
     fit(q.name, R - L - 170, 72, DISPLAY, 44); g.fillText(clip(q.name, R - L - 170), x, y + k * gap);
     g.font = `72px ${DISPLAY}`; g.textAlign = 'right'; g.fillText(`${q.by.length}표`, R, y + k * gap); g.textAlign = 'left';
-    g.fillStyle = c.fg; g.font = `600 36px ${BODY}`; g.fillText(clip(q.by.join(', '), R - L), x, y + k * gap + 56);
+    g.fillStyle = c.fg;
+    // AI 이름은 이름 중간에서 끊지 않고, 자리가 있으면 두 줄까지 쓴다.
+    const names = q.by.map(b => b.replace(/ /g, '\u00a0')).join(', '), max = gap >= 170 ? 2 : 1;
+    let fs = 38, rows;
+    do { fs -= 2; g.font = `600 ${fs}px ${BODY}`; rows = wrap(names, R - L); } while (rows.length > max && fs > 24);
+    rows.slice(0, max).forEach((l, i) => g.fillText(l, x, y + k * gap + 54 + i * (fs + 6)));
   });
   g.globalAlpha = 1; g.fillStyle = c.fg;
   if (voters < n) { g.font = `600 36px ${BODY}`; g.fillText(`동률이라 하나로 못 정한 AI ${n - voters}곳`, L, 1335); }
