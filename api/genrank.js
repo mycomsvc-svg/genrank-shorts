@@ -11,7 +11,7 @@ export default async function handler(req, res) {
   let path = '/categories?language=ko&limit=1000', pick = categories;
   if (brand) { path = `/entities/${brand}/overview?language=ko`; pick = about; }
   else if (view) { path = `/categories/${key}/matrix?language=ko&limit=50`; pick = byAi; }
-  else if (key) { path = `/categories/${key}/rankings?language=ko&limit=5`; pick = ranking; }
+  else if (key) { path = `/categories/${key}/rankings?language=ko&limit=10`; pick = ranking; }
   const ttl = key ? 3600 : 21600; // 브랜드 설명과 목록은 6시간
   const token = process.env.GENRANK_API_KEY;
   if (!token) return fail(res, 503, 'NO_KEY');
