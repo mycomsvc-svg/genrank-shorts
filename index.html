@@ -37,6 +37,12 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 .pick input{accent-color:var(--ink);margin:0}
 textarea{font:inherit;width:100%;min-height:96px;padding:8px 12px;border:1.5px solid var(--line);border-radius:8px;background:#fff;color:inherit;resize:vertical}#texts label{margin-top:14px}
 #facts label{font-weight:400;display:flex;gap:10px;align-items:flex-start;padding:12px;border:1.5px solid var(--line);border-radius:8px;background:#fff;margin-bottom:8px;cursor:pointer}#facts input{margin:5px 0 0;flex:none;accent-color:var(--ink)}#facts b{display:block}#facts span{font-size:14px;color:var(--soft)}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline}
+.link{border:0;padding:0;min-height:44px;font-weight:400;text-decoration:underline;color:inherit}
+#result{display:grid;gap:14px;margin-top:6px}#result h2{font-size:16px;margin:0 0 4px}#result ol,#result ul{margin:0;padding:0;list-style:none}
+#result li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}#result li span{color:var(--soft);font-size:14px;text-align:right}
+dialog{max-width:680px;width:calc(100% - 24px);max-height:86vh;border:0;border-radius:12px;padding:20px;color:var(--ink);background:#fff}dialog::backdrop{background:#0008}
+dialog h2{margin:0 0 8px;font-size:20px}dialog li{margin:12px 0;font-size:14px}dialog ol{padding-left:20px}dialog pre{white-space:pre-wrap;font-size:12px;line-height:1.5;background:var(--paper);padding:10px;border-radius:8px;max-height:180px;overflow:auto}
 .quick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.quick button{min-height:44px;padding:0 14px;font-weight:400;border-color:var(--line);background:#fff}
 .dot{width:18px;height:18px;border-radius:50%}
 .hint{font-size:14px;color:var(--soft);margin:6px 0 0}
@@ -69,27 +75,37 @@ footer a{color:inherit}
 </section>
 
 <form id="f" onsubmit="return false">
-  <fieldset><legend>영상 종류</legend><div class="pick">
-    <label><input type="radio" name="kind" value="rank" checked>순위 공개</label>
-    <label><input type="radio" name="kind" value="ai">AI 의견 대결</label></div></fieldset>
   <div>
     <label for="cat">카테고리</label>
     <div class="quick" id="quick" hidden></div>
     <input type="search" id="q" placeholder="이름으로 찾기" aria-label="카테고리 이름으로 찾기" hidden>
     <select id="cat"></select>
+    <button type="button" id="check" class="go" style="width:100%;margin-top:10px">순위 및 AI 선택 결과 확인</button>
+    <p class="hint" id="checkInfo" role="status"></p>
+    <div id="result"></div>
   </div>
   <div><label for="title">첫 화면 제목</label><input type="text" id="title" maxlength="40"></div>
   <div><label for="end">마지막 한마디</label><input type="text" id="end" maxlength="30" value="여러분의 1위는 어디예요?"></div>
   <fieldset id="count"><legend>순위 개수</legend><div class="pick">
     <label><input type="radio" name="n" value="3">TOP 3</label>
-    <label><input type="radio" name="n" value="5" checked>TOP 5</label></div></fieldset>
-  <fieldset id="explain"><legend>순위 설명</legend>
-    <div class="pick"><label><input type="checkbox" id="more" checked>1위부터 차례로 설명 넣기</label></div>
-    <p class="hint" id="moreInfo">순위가 모두 나온 뒤 브랜드마다 4초씩 설명해요. 문구는 고칠 수 있어요.</p>
-    <div id="texts"></div></fieldset>
-  <fieldset id="secret" hidden><legend>숨은 사실</legend>
-    <p class="hint" style="margin:0 0 8px">AI별 답변 횟수를 비교해 찾았어요. 고른 사실이 투표 결과 뒤에 나와요.</p>
-    <div id="facts"></div></fieldset>
+    <label><input type="radio" name="n" value="5" checked>TOP 5</label>
+    <label><input type="radio" name="n" value="10">TOP 10</label></div></fieldset>
+  <fieldset><legend>영상에 넣을 내용</legend>
+    <div class="pick">
+      <label><input type="checkbox" id="more" checked>순위 설명</label>
+      <label id="aiOn"><input type="checkbox" id="showAi" checked>AI 선택 결과</label></div>
+    <div id="secret" hidden><p class="hint" style="margin:14px 0 8px">AI별 답변 횟수를 비교해 찾은 숨은 사실이에요. 고른 것이 영상에 나와요.</p><div id="facts"></div></div>
+    <details id="explain"><summary>설명 문구 고치기</summary><p class="hint" id="moreInfo"></p><div id="texts"></div></details></fieldset>
+  <fieldset><legend>나레이션</legend><div class="pick">
+    <label><input type="radio" name="who" value="" checked>없음</label>
+    <label><input type="radio" name="who" value="F">여자</label>
+    <label><input type="radio" name="who" value="M">남자</label></div>
+    <div id="voiceMore" hidden>
+      <label for="voiceNo" style="margin-top:14px">목소리</label><select id="voiceNo"></select>
+      <button type="button" id="listen" style="margin-top:10px">목소리 들어 보기</button>
+      <p class="hint" id="voiceInfo" role="status">처음 한 번 목소리 파일 약 400MB를 받아요. 와이파이에서 써 주세요. 다음부터는 받지 않아요.</p>
+      <p class="hint">AI 음성(Supertonic)으로 만들고, 영상에 AI 음성이라고 표시해요. 유튜브에 올릴 때 '변경되거나 합성된 콘텐츠'에서 예를 골라 주세요.</p>
+    </div></fieldset>
   <fieldset><legend>색</legend><div class="pick" id="themes"></div></fieldset>
   <div><label for="photo">배경 사진 (선택)</label><input type="file" id="photo" accept="image/*">
     <p class="hint">사진은 이 기기 안에서만 쓰이고 서버로 올라가지 않아요.</p></div>
@@ -115,9 +131,198 @@ footer a{color:inherit}
   <div><label>올릴 때 쓸 글</label><p id="post"></p><button type="button" id="copy">글 복사</button></div>
 </form>
 
-<footer>데이터 출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a>. AI 서비스가 추천한 순위이며 품질이나 판매 순위가 아니에요.</footer>
+<footer>데이터 출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a>. AI 서비스가 추천한 순위이며 품질이나 판매 순위가 아니에요.<br>나레이션: AI 음성(Supertonic). <button type="button" id="licOpen" class="link">오픈소스·AI 모델 라이선스</button></footer>
 </main>
+<dialog id="lic" aria-labelledby="licT">
+  <h2 id="licT">오픈소스·AI 모델 라이선스</h2>
+  <p>이 앱은 아래 소프트웨어와 AI 모델을 사용해요. 각 저작권자에게 감사드려요.</p>
+  <ol>
+    <li><b>Supertonic-3 음성 모델</b>: Copyright (c) 2026 Supertone Inc. OpenRAIL-M 라이선스.<br>나레이션을 켜면 Hugging Face에서 모델을 내려받아 써요. 이 모델로 만든 음성은 OpenRAIL-M의 이용 제한을 지켜야 해요. 법을 어기거나 남을 해치는 용도, 다른 사람을 사칭하는 용도, 허위 정보를 만드는 용도 등에는 쓸 수 없어요. AI로 만든 음성이라는 사실을 숨겨서도 안 돼요. 그래서 만든 영상에 "나레이션: AI 음성(Supertonic)"이 표시돼요.<br><a href="https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE" target="_blank" rel="noopener">라이선스 원문 보기</a></li>
+    <li><b>Supertonic 실행 코드</b>: 공식 실행 코드(Python)를 브라우저용으로 옮겨 적었어요. MIT License.<pre>MIT License
 
+Copyright (c) 2025 Supertone Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the &quot;Software&quot;), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></li>
+    <li><b>ONNX Runtime Web 1.31.1</b>: MIT License.<pre>Copyright (c) Microsoft Corporation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the &quot;Software&quot;), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></li>
+    <li><b>Mediabunny 1.66.8</b>: 영상 길이 정보를 채우는 데 써요. Mozilla Public License 2.0. <a href="https://www.npmjs.com/package/mediabunny" target="_blank" rel="noopener">소스 코드</a>, <a href="https://www.mozilla.org/MPL/2.0/" target="_blank" rel="noopener">라이선스 원문</a></li>
+    <li><b>Black Han Sans 글꼴</b>: SIL Open Font License 1.1. <a href="https://openfontlicense.org" target="_blank" rel="noopener">라이선스 원문</a></li>
+  </ol>
+  <form method="dialog"><button class="go" style="width:100%">닫기</button></form>
+</dialog>
+
+<script type="text/plain" id="ttsCode">
+// Supertonic-3 text-to-speech for the browser (onnxruntime-web) and Node (onnxruntime-node).
+// Port of the official Python inference (supertonic package, core.py).
+(function (root) {
+  const SYMBOLS = [
+    ["\u2013", "-"], ["\u2011", "-"], ["\u2014", "-"], ["\u00af", " "], ["_", " "],
+    ["\u201c", '"'], ["\u201d", '"'], ["\u2018", "'"], ["\u2019", "'"], ["\u00b4", "'"],
+    ["`", "'"], ["[", " "], ["]", " "], ["|", " "], ["/", " "], ["#", " "], ["→", " "], ["←", " "],
+  ];
+  const EMOJI = /[\u{1f600}-\u{1f64f}\u{1f300}-\u{1f5ff}\u{1f680}-\u{1f6ff}\u{1f700}-\u{1f77f}\u{1f780}-\u{1f7ff}\u{1f800}-\u{1f8ff}\u{1f900}-\u{1f9ff}\u{1fa00}-\u{1fa6f}\u{1fa70}-\u{1faff}\u2600-\u26ff\u2700-\u27bf\u{1f1e6}-\u{1f1ff}]+/gu;
+  const ENDING = /[.!?;:,'"')\]}…。」』】〉》›»]$/;
+
+  function preprocess(text, lang, indexer) {
+    text = text.normalize("NFKD").replace(EMOJI, "");
+    for (const [a, b] of SYMBOLS) text = text.split(a).join(b);
+    text = text.replace(/[♥☆♡©\\]/g, "");
+    text = text.split("@").join(" at ").split("e.g.,").join("for example, ").split("i.e.,").join("that is, ");
+    for (const p of [",", ".", "!", "?", ";", ":", "'"]) text = text.split(" " + p).join(p);
+    text = text.replace(/(["'`])\1+/g, "$1");
+    text = text.replace(/\s+/g, " ").trim();
+    // drop characters the model does not know (the Python version raises instead)
+    text = Array.from(text).filter(c => { const i = indexer[c.codePointAt(0)]; return i !== undefined && i !== -1; }).join("");
+    text = text.replace(/\s+/g, " ").trim();
+    if (!ENDING.test(text)) text += ".";
+    return `<${lang}>${text}</${lang}>`;
+  }
+
+  function randn() {
+    let u = 0, v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+
+  class Supertonic {
+    // files: {cfg, indexer, dp, enc, vec, voc} where onnx entries are Uint8Array/ArrayBuffer or paths
+    static async create(ort, files, sessOpts) {
+      const s = new Supertonic();
+      s.ort = ort;
+      s.cfg = files.cfg;
+      s.indexer = files.indexer;
+      const mk = (m) => ort.InferenceSession.create(m, sessOpts || {});
+      // 하나씩 받아 바로 넘겨 메모리를 덜 쓴다
+      for (const k of ["dp", "enc", "voc", "vec"]) s[k] = await mk(await files[k]());
+      s.sr = s.cfg.ae.sample_rate;
+      s.baseChunk = s.cfg.ae.base_chunk_size;
+      s.ccf = s.cfg.ttl.chunk_compress_factor;
+      s.ldim = s.cfg.ttl.latent_dim;
+      return s;
+    }
+
+    style(json) {
+      const t = (o) => new this.ort.Tensor("float32", Float32Array.from(o.data.flat(Infinity)), o.dims);
+      return { ttl: t(json.style_ttl), dp: t(json.style_dp) };
+    }
+
+    textIds(text, lang) {
+      const p = preprocess(text, lang, this.indexer);
+      const ids = Array.from(p).map(c => this.indexer[c.codePointAt(0)]);
+      return { p, ids };
+    }
+
+    // returns {wav: Float32Array, dur: seconds}
+    async synth(text, style, { lang = "ko", speed = 1.05, steps = 8, noise = null } = {}) {
+      const T = this.ort.Tensor;
+      const { ids } = this.textIds(text, lang);
+      const L = ids.length;
+      const textIds = new T("int64", BigInt64Array.from(ids.map(BigInt)), [1, L]);
+      const textMask = new T("float32", new Float32Array(L).fill(1), [1, 1, L]);
+      const dpOut = await this.dp.run({ text_ids: textIds, style_dp: style.dp, text_mask: textMask });
+      const dur = dpOut[Object.keys(dpOut)[0]].data[0] / speed;
+      const encOut = await this.enc.run({ text_ids: textIds, style_ttl: style.ttl, text_mask: textMask });
+      const textEmb = encOut[Object.keys(encOut)[0]];
+      const wavLen = dur * this.sr;
+      const cs = this.baseChunk * this.ccf;
+      const latLen = Math.floor((wavLen + cs - 1) / cs);
+      const latDim = this.ldim * this.ccf;
+      const validLat = Math.floor((Math.floor(wavLen) + cs - 1) / cs);
+      const x = new Float32Array(latDim * latLen);
+      const maskArr = new Float32Array(latLen);
+      for (let j = 0; j < latLen; j++) maskArr[j] = j < validLat ? 1 : 0;
+      for (let d = 0; d < latDim; d++) for (let j = 0; j < latLen; j++) {
+        const k = d * latLen + j;
+        x[k] = (noise ? noise[k] : randn()) * maskArr[j];
+      }
+      let xt = new T("float32", x, [1, latDim, latLen]);
+      const latentMask = new T("float32", maskArr, [1, 1, latLen]);
+      const total = new T("float32", new Float32Array([steps]), [1]);
+      for (let st = 0; st < steps; st++) {
+        const out = await this.vec.run({
+          noisy_latent: xt, text_emb: textEmb, style_ttl: style.ttl, text_mask: textMask,
+          latent_mask: latentMask, current_step: new T("float32", new Float32Array([st]), [1]), total_step: total,
+        });
+        xt = out[Object.keys(out)[0]];
+      }
+      const vo = await this.voc.run({ latent: xt });
+      const w = vo[Object.keys(vo)[0]].data;
+      const n = Math.min(w.length, Math.floor(this.sr * dur));
+      return { wav: Float32Array.from(w.subarray(0, n)), dur: n / this.sr };
+    }
+  }
+  Supertonic.preprocess = preprocess;
+  root.Supertonic = Supertonic;
+})(self);
+const ORT = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/', HF = 'https://huggingface.co/Supertone/supertonic-3/resolve/main/';
+importScripts(ORT + 'ort.wasm.min.js');
+ort.env.wasm.wasmPaths = ORT;
+ort.env.wasm.numThreads = 1;
+let engine = null, got = 0;
+const styles = {};
+async function load(name) {
+  const url = HF + name, store = await caches.open('supertonic3').catch(() => null);
+  const old = await store?.match(url);
+  if (old) { const b = new Uint8Array(await old.arrayBuffer()); got += b.length; postMessage({ type:'load', got }); return b; }
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('download ' + res.status);
+  let last = 0;
+  const counted = res.body.pipeThrough(new TransformStream({ transform(part, out) {
+    got += part.length; if (got - last > 2e6) { last = got; postMessage({ type:'load', got, net:true }); } out.enqueue(part);
+  } }));
+  const before = got;
+  try { if (!store) throw 0; await store.put(url, new Response(counted)); return new Uint8Array(await (await store.match(url)).arrayBuffer()); }
+  catch { got = before; const r = await fetch(url); const b = new Uint8Array(await r.arrayBuffer()); got += b.length; postMessage({ type:'load', got }); return b; } // 저장 공간이 모자라면 저장 없이 쓴다
+}
+const json = async name => JSON.parse(new TextDecoder().decode(await load(name)));
+onmessage = async ({ data:m }) => {
+  try {
+    if (!engine) {
+      const f = n => () => load('onnx/' + n + '.onnx');
+      engine = Supertonic.create(ort, { cfg:await json('onnx/tts.json'), indexer:await json('onnx/unicode_indexer.json'),
+        dp:f('duration_predictor'), enc:f('text_encoder'), voc:f('vocoder'), vec:f('vector_estimator') });
+      engine = await engine;
+    }
+    styles[m.voice] ||= engine.style(await json('voice_styles/' + m.voice + '.json'));
+    const r = await engine.synth(m.text, styles[m.voice], { lang:'ko', speed:1.1, steps:5 });
+    postMessage({ type:'clip', id:m.id, wav:r.wav, rate:engine.sr }, [r.wav.buffer]);
+  } catch (e) { engine = null; got = 0; postMessage({ type:'error', id:m.id, message:String(e?.message || e) }); }
+};
+</script>
 <script>
 const $ = id => document.getElementById(id);
 const cv = $('cv'), g = cv.getContext('2d'), W = 1080, H = 1920, L = 80, R = 940;
@@ -130,9 +335,9 @@ const THEMES = {
 };
 // 샘플은 실제 브랜드가 아니며, 영상에도 샘플이라고 표시된다.
 const sample = (name, prev) => ({ name, week:null, sample:true,
-  rankings: prev.map((p, i) => ({ name:`${name} 브랜드 ${'ABCDE'[i]}`, rank:i + 1, prev:p,
-    info:{ text:'여기에 브랜드 소개가 들어가요. API를 연결하면 실제 설명으로 바뀌어요.', mentions:90 - i * 12, trials:192, question:{ text:`${name} 추천해 줘`, mentions:20 - i * 3, trials:24 }, others:[] } })) });
-const SAMPLES = { chicken:sample('치킨',[2,1,3,null,4]), shoes:sample('러닝화',[1,4,2,3,null]), coffee:sample('커피',[3,1,2,5,4]) };
+  rankings: prev.map((p, i) => ({ name:`${name} 브랜드 ${'ABCDEFGHIJ'[i]}`, rank:i + 1, prev:p,
+    info:{ text:'여기에 브랜드 소개가 들어가요. API를 연결하면 실제 설명으로 바뀌어요.', mentions:90 - i * 8, trials:192, question:{ text:`${name} 추천해 줘`, mentions:20 - i * 2, trials:24 }, others:[] } })) });
+const SAMPLES = { chicken:sample('치킨',[2,1,3,null,4,6,8,7,10,9]), shoes:sample('러닝화',[1,4,2,3,null,5,7,6,9,10]), coffee:sample('커피',[3,1,2,5,4,8,6,7,null,9]) };
 
 const splits = [[0,41],[1,33],[0,28],[2,25],[1,30],[0,19]]; // 샘플용 표
 const sampleAi = d => ({ name:d.name, until:null, sample:true,
@@ -140,20 +345,37 @@ const sampleAi = d => ({ name:d.name, until:null, sample:true,
   facts:[{ title:`샘플 AI 1이 유독 자주 말한 이름, ${d.rankings[0].name}`, bars:[{ label:'샘플 AI 1', n:41, of:48 }, { label:'나머지 AI', n:62, of:240 }], note:'샘플 숫자예요.' }] });
 const HOT = ['라면 및 간편식','커피','러닝화 및 러닝 장비','외식 프랜차이즈','K-드라마'];
 
-const S = { ai:null, live:false, cats:[], data:SAMPLES.chicken, theme:'navy', photo:null, busy:false, titleEdited:false };
+const clips = new Map(); // 만들어 둔 나레이션
+const S = { ai:null, loaded:false, live:false, cats:[], data:SAMPLES.chicken, theme:'navy', photo:null, busy:false, titleEdited:false };
 let raf = 0, stopRun = null, file = null, loadId = 0, pos = 0, track = null;
 
-/* ---------- 시간표 ---------- */
-const INTRO = 2.6, STEP = 2.1, FIRST = 3.4, OUTRO = 3.4, PAGE = 4.2, TALLY = 4.6, FACT = 4.8;
+/* ---------- 장면 순서와 길이 ---------- */
 const list = () => S.data.rankings.slice(0, +document.querySelector('[name=n]:checked').value);
-// 설명이 준비된 순위만 1위부터 차례로 보여 준다.
-const pages = () => $('more').checked ? list().filter(r => r.info) : [];
-const kind = () => document.querySelector('[name=kind]:checked').value;
-const battle = () => kind() === 'ai';
 const ais = () => S.ai ? S.ai.ais : [];
-const secrets = () => (S.ai?.facts || []).filter(f => !f.off);
-const ready = () => battle() ? ais().filter(decided).length > 1 : list().length > 0;
-const duration = () => battle() ? INTRO + ais().length * STEP + TALLY + secrets().length * FACT : INTRO + (list().length - 1) * STEP + FIRST + pages().length * PAGE + OUTRO;
+const ready = () => S.loaded && list().length > 0;
+const pages = () => $('more').checked ? list().filter(r => r.info) : [];
+const hasAi = () => ais().filter(decided).length > 1;
+const secrets = () => hasAi() ? (S.ai.facts || []).filter(f => !f.off) : [];
+let line = null; // 계산해 둔 장면표. 설정이 바뀌면 비운다.
+function scenes() {
+  if (line) return line;
+  const items = list(), n = items.length, all = pages(), out = [];
+  const add = (type, base, say, more) => out.push({ type, base, say, ...more });
+  add('intro', 2.6, `${$('title').value.trim() || defaultTitle()}.`);
+  for (let i = n - 1; i >= 0; i--) add('rank', i > 4 ? 1.6 : i ? 2.1 : 3.4, i ? `${items[i].rank}위, ${items[i].name}.` : `${items[i].rank}위는, ${items[i].name}!`, { i });
+  all.forEach((r, k) => add('page', 4.2, `${r.rank}위 ${r.name}. ${pageText(r)}`, { k }));
+  if ($('showAi').checked && hasAi()) {
+    const c = camps(ais().length), top = c.filter(x => x.by.length === c[0].by.length).slice(0, 2).map(x => x.name).join(', ');
+    add('tally', 5.4, c.length === 1 ? `이름을 고른 AI는 모두 같은 답이었어요. ${c[0].name}.`
+      : `AI들의 선택은 ${c.length}갈래로 갈렸어요. 가장 많이 꼽힌 이름은 ${top}, ${c[0].by.length}표예요.`);
+  }
+  secrets().forEach(f => add('fact', 5, `${f.title}. ${f.bars.map(b => `${b.label}, ${Math.round(b.n / b.of * 100)}%`).join('. ')}.`, { f }));
+  add('outro', 3.4, $('end').value.trim() || '여러분의 1위는?');
+  let at = 0;
+  out.forEach(x => { x.clip = clips.get(clipKey(x.say)); x.dur = Math.max(x.base, x.clip ? x.clip.duration + .7 : 0); x.at = at; at += x.dur; });
+  return line = out;
+}
+const duration = () => { const l = scenes(), e = l[l.length - 1]; return e.at + e.dur; };
 // 셋 이상이 동률이면 하나를 고르지 못한 것으로 보고 표에서 뺀다.
 const decided = a => a.picks.length < 3;
 // 브랜드별로 그 브랜드를 가장 많이 언급한 AI를 모은다.
@@ -194,8 +416,15 @@ function block(text, x, y, max, size, maxLines, lead = 1.14) {
   lines.forEach((l, i) => g.fillText(l, x, y + i * size * lead));
   return y + lines.length * size * lead;
 }
-const sourceText = () => battle() && S.ai && !S.ai.sample ? `출처: GenRank.com${S.ai.until ? ` · ${S.ai.until} 주까지 4주` : ''}`
-  : S.data.sample ? '샘플 데이터 · 실제 순위 아님' : `출처: GenRank.com${S.data.week ? ` · ${S.data.week} 주` : ''}`;
+const sourceDate = () => S.data.sample ? '샘플 데이터 · 실제 순위 아님' : S.data.week ? `${S.data.week} 주 측정` : '';
+const sourceText = () => S.data.sample ? sourceDate() : `출처: GenRank.com${S.data.week ? ` · ${S.data.week} 주` : ''}`;
+// 출처는 모든 장면 위에 크게 나온다.
+function header(color) {
+  g.fillStyle = color; g.textAlign = 'left';
+  g.font = `88px ${DISPLAY}`; g.fillText(S.data.sample ? '샘플 영상' : '출처: GenRank.com', L, 170);
+  g.font = `600 34px ${BODY}`; g.fillText(sourceDate(), L, 224);
+  if (voice()) g.fillText('나레이션: AI 음성(Supertonic)', L, 1590);
+}
 const moveText = r => r.prev == null ? '지난 순위 정보 없음'
   : r.prev === r.rank ? '지난번과 같은 순위'
   : r.prev > r.rank ? `지난번 ${r.prev}위에서 ▲ ${r.prev - r.rank}` : `지난번 ${r.prev}위에서 ▼ ${r.rank - r.prev}`;
@@ -208,7 +437,7 @@ function backdrop(c) {
     g.globalAlpha = .78; g.fillStyle = c.bg; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
   }
   g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-  g.fillStyle = c.fg; g.font = `600 36px ${BODY}`; g.fillText(sourceText(), L, 190);
+  header(c.fg);
 }
 
 function intro(c, t, label) {
@@ -219,7 +448,7 @@ function intro(c, t, label) {
   g.globalAlpha = 1;
 }
 
-function drawFact(c, f, last, u) {
+function drawFact(c, f, u) {
   const e = ease(u / .4), e2 = ease((u - .5) / .4);
   g.globalAlpha = e; g.fillStyle = c.hot; g.font = `64px ${DISPLAY}`; g.fillText('숨은 사실', L, 380);
   g.fillStyle = c.fg;
@@ -235,55 +464,12 @@ function drawFact(c, f, last, u) {
   });
   g.globalAlpha = e2; g.font = `600 34px ${BODY}`;
   wrap(f.note, R - L).slice(0, 2).forEach((l, i) => g.fillText(l, L, y - 6 + i * 46));
-  if (last) { g.font = `52px ${DISPLAY}`; g.fillStyle = c.hot; g.fillText(clip($('end').value.trim() || '여러분의 1위는?', R - L), L, Math.max(1440, y + 110)); }
   g.globalAlpha = 1;
 }
 
-function drawBattle(t) {
-  const c = THEMES[S.theme], list = ais(), n = list.length;
-  backdrop(c);
-  if (!n) return;
-  if (t < INTRO) return intro(c, t, `AI ${n}곳에게 물었더니`);
-  const end = INTRO + n * STEP;
-
-  if (t < end) {
-    const i = Math.min(n - 1, Math.floor((t - INTRO) / STEP)), a = list[i], u = t - INTRO - i * STEP;
-    const e = ease(u / .3), p = ease((u - .45) / .35);
-    g.fillStyle = c.fg; g.globalAlpha = e;
-    fit(a.name, R - L, 96, DISPLAY, 50); g.fillText(clip(a.name, R - L), L + (1 - e) * -100, 380);
-    g.font = `600 42px ${BODY}`; g.fillText('가장 많이 언급한 이름', L, 455);
-
-    g.save(); g.globalAlpha = p; g.translate(L, 660); g.scale(1.3 - .3 * p, 1.3 - .3 * p); g.fillStyle = c.hot;
-    const pick = !decided(a) ? '하나로 못 정했어요' : a.picks.join(' · ');
-    if (fit(pick, R - L, 170, DISPLAY, 90) > 90) g.fillText(pick, 0, 0); else block(pick, 0, -60, R - L, 90, 2, 1.05);
-    g.restore();
-    g.globalAlpha = p; g.fillStyle = c.fg; g.font = `600 42px ${BODY}`;
-    g.fillText(decided(a) ? `답변 ${a.trials}개 중 ${a.mentions}개${a.picks.length > 1 ? ' (공동 1위)' : ''}` : `${a.picks.length}개가 ${a.mentions}번씩 똑같이 나왔어요`, L, 780);
-    g.globalAlpha = 1;
-
-    // 표가 한 칸씩 쌓이는 개표판. 줄 순서는 바뀌지 않게 나온 순서대로 둔다.
-    const all = camps(n).slice(0, 5), order = [];
-    list.slice(0, i + 1).forEach(x => decided(x) && x.picks.forEach(b => { if (!order.includes(b) && all.some(q => q.name === b)) order.push(b); }));
-    const cell = Math.min(110, (R - L) / n);
-    order.forEach((b, k) => {
-      const votes = list.slice(0, i + 1).map((x, j) => decided(x) && x.picks.includes(b) ? j : -1).filter(j => j >= 0), y = 900 + k * 116;
-      const fresh = votes.length === 1 && votes[0] === i;
-      g.globalAlpha = fresh ? p : 1; g.fillStyle = c.fg; g.font = `44px ${DISPLAY}`;
-      g.fillText(clip(b, R - L), L, y);
-      votes.forEach((j, v) => {
-        const s = j === i ? p : 1;
-        g.globalAlpha = s; g.fillStyle = c.hot;
-        g.fillRect(L + v * cell, y + 18, (cell - 10) * s, 40);
-      });
-    });
-    g.globalAlpha = 1;
-    return;
-  }
-
-  const shownFacts = secrets(), fi = Math.floor((t - end - TALLY) / FACT);
-  if (fi >= 0 && shownFacts[fi]) return drawFact(c, shownFacts[fi], fi === shownFacts.length - 1, t - end - TALLY - fi * FACT);
-
-  const u = t - end, all = camps(n), e = ease(u / .35), voters = list.filter(decided).length, same = all.length === 1;
+function drawTally(c, u) {
+  const list = ais(), n = list.length;
+  const all = camps(n), e = ease(u / .35), voters = list.filter(decided).length, same = all.length === 1;
   g.globalAlpha = e; g.fillStyle = c.hot;
   let y = block(same ? (voters === n ? '의견이 모두 같았어요' : '고른 AI는 모두 같았어요') : `의견이 ${all.length}갈래로 갈렸어요`, L, 400, R - L, 124, 2);
   y = Math.max(y, 560) + 30;
@@ -303,7 +489,6 @@ function drawBattle(t) {
   g.globalAlpha = 1; g.fillStyle = c.fg;
   if (voters < n) { g.font = `600 36px ${BODY}`; g.fillText(`동률이라 하나로 못 정한 AI ${n - voters}곳`, L, 1335); }
   g.font = `44px ${DISPLAY}`;
-  if (!shownFacts.length) g.fillText(clip($('end').value.trim() || '여러분의 1위는?', R - L), L, 1400);
   g.font = `600 34px ${BODY}`; g.fillText('AI 답변에 나온 횟수이며 품질 평가가 아니에요.', L, 1460);
 }
 
@@ -314,13 +499,14 @@ function brief(text, max = 110) {
   for (const p of parts.slice(1)) { if ((out + ' ' + p).length > max) break; out += ' ' + p; }
   return out.length <= max + 30 ? out : out.slice(0, max).replace(/\s+\S*$/, '') + '…';
 }
-function drawPage(c, all, k, u) {
+const pageText = r => (r.info.edited ?? brief(r.info.text)).trim();
+function drawPage(c, all, k, u, dur) {
   const r = all[k], f = r.info, e = ease(u / .35), e2 = ease((u - .25) / .4), e3 = ease((u - .6) / .4);
   // 몇 번째 설명인지 보여 주는 칸
   const w = (R - L + 12) / all.length;
   all.forEach((_, i) => {
-    g.fillStyle = c.fg; g.globalAlpha = .28; g.fillRect(L + i * w, 240, w - 12, 8);
-    g.globalAlpha = 1; if (i <= k) g.fillRect(L + i * w, 240, (w - 12) * (i < k ? 1 : Math.min(1, u / PAGE)), 8);
+    g.fillStyle = c.fg; g.globalAlpha = .28; g.fillRect(L + i * w, 268, w - 12, 8);
+    g.globalAlpha = 1; if (i <= k) g.fillRect(L + i * w, 268, (w - 12) * (i < k ? 1 : Math.min(1, u / dur)), 8);
   });
   g.globalAlpha = e; g.fillStyle = c.hot;
   g.font = `200px ${DISPLAY}`; g.fillText(r.rank, L - 6, 470);
@@ -331,7 +517,7 @@ function drawPage(c, all, k, u) {
   else y = block(r.name, L + (1 - e) * -60, 580, R - L, 72, 2, 1.1) - 72;
 
   g.globalAlpha = e2; y += 100;
-  const text = (f.edited ?? brief(f.text)).trim();
+  const text = pageText(r);
   if (text) {
     let size = 62, rows;
     do { size -= 2; g.font = `600 ${size}px ${BODY}`; rows = wrap(text, R - L); } while (y + rows.length * size * 1.42 > 1130 && size > 34);
@@ -355,37 +541,34 @@ function drawPage(c, all, k, u) {
 }
 
 function draw(t) {
-  if (battle()) return drawBattle(t);
   const c = THEMES[S.theme], items = list(), n = items.length;
   backdrop(c);
-  if (!n) return;
-  const ranksEnd = INTRO + (n - 1) * STEP + FIRST;
+  if (!n) return intro(c, t, 'AI에게 물었더니');
+  const line = scenes(), now = line.findLast(x => t >= x.at) || line[0], u = t - now.at;
+  if (now.type === 'intro') return intro(c, u, 'AI에게 물었더니');
+  if (now.type === 'page') return drawPage(c, pages(), now.k, u, now.dur);
+  if (now.type === 'tally') return drawTally(c, u);
+  if (now.type === 'fact') return drawFact(c, now.f, u);
 
-  if (t < INTRO) {
-    intro(c, t, 'AI에게 물었더니');
-    return;
-  }
-
-  if (t < ranksEnd) {
-    const step = Math.min(n - 1, Math.floor((t - INTRO) / STEP));
-    const i = n - 1 - step, r = items[i], u = t - INTRO - step * STEP, top = i === 0;
+  if (now.type === 'rank') {
+    const i = now.i, r = items[i], top = i === 0, many = n > 5, up = many ? 200 : 0; // 10위까지면 숫자를 줄이고 목록 자리를 넓힌다
     const pop = ease(u / .35), slide = ease((u - (top ? .7 : .25)) / .4);
     if (top) { g.fillStyle = c.hot; g.fillRect(0, H - H * ease(u / .3), W, H); }
     const main = top ? c.on : c.hot, sub = top ? c.on : c.fg;
 
-    g.save(); g.fillStyle = main; g.translate(L, 860); g.scale(1.5 - .5 * pop, 1.5 - .5 * pop); g.globalAlpha = pop;
-    g.font = `680px ${DISPLAY}`; g.fillText(r.rank, -20, 0);
+    g.save(); g.fillStyle = main; g.translate(L, many ? 660 : 860); g.scale(1.5 - .5 * pop, 1.5 - .5 * pop); g.globalAlpha = pop;
+    g.font = `${many ? 440 : 680}px ${DISPLAY}`; g.fillText(r.rank, many ? -12 : -20, 0);
     const w = g.measureText(r.rank).width;
     g.font = `150px ${DISPLAY}`; g.fillText('위', w + 10, 0); g.restore();
-    if (top) { g.fillStyle = sub; g.font = `600 36px ${BODY}`; g.fillText(sourceText(), L, 190); }
+    if (top) header(sub);
 
     g.save(); g.globalAlpha = slide; g.translate((1 - slide) * -140, 0); g.fillStyle = sub;
-    if (fit(r.name, R - L, 136, DISPLAY, 80) > 80) g.fillText(r.name, L, 1030);
-    else block(r.name, L, 960, R - L, 80, 2, 1.05);
-    g.font = `600 42px ${BODY}`; g.fillText(moveText(r), L, 1108); g.restore();
+    if (fit(r.name, R - L, 136, DISPLAY, 80) > 80) g.fillText(r.name, L, 1030 - up);
+    else block(r.name, L, 960 - up, R - L, 80, 2, 1.05);
+    g.font = `600 42px ${BODY}`; g.fillText(moveText(r), L, 1108 - up); g.restore();
 
     // 공개된 순위가 아래부터 채워지는 목록
-    const rh = 62, y0 = 1200;
+    const rh = many ? 58 : 62, y0 = many ? 960 : 1200;
     items.forEach((it, k) => {
       const shown = k > i || (k === i && slide > .5), y = y0 + k * rh;
       g.globalAlpha = shown ? 1 : .35; g.fillStyle = sub;
@@ -397,19 +580,16 @@ function draw(t) {
     return;
   }
 
-  const all = pages(), k = Math.floor((t - ranksEnd) / PAGE);
-  if (k < all.length) return drawPage(c, all, k, t - ranksEnd - k * PAGE);
-
-  const u = t - ranksEnd - all.length * PAGE;
   g.fillStyle = c.hot;
-  let y = block($('end').value.trim() || '여러분의 1위는?', L, 480, R - L, 112, 2);
-  y = Math.max(y, 640) + 40;
+  let y = block($('end').value.trim() || '여러분의 1위는?', L, n > 5 ? 390 : 480, R - L, 112, 2);
+  y = n > 5 ? Math.max(y, 560) + 50 : Math.max(y, 640) + 40;
+  const gap = n > 5 ? 66 : 118, fs = n > 5 ? 52 : 76;
   items.forEach((it, k) => {
     const e = ease((u - k * .07) / .35);
     g.globalAlpha = e; g.fillStyle = k ? c.fg : c.hot;
-    g.font = `76px ${DISPLAY}`; g.fillText(it.rank, L + (1 - e) * -60, y + k * 118);
-    fit(it.name, R - L - 100, 76, DISPLAY, 44);
-    g.fillText(clip(it.name, R - L - 100), L + 100 + (1 - e) * -60, y + k * 118);
+    g.font = `${fs}px ${DISPLAY}`; g.fillText(it.rank, L + (1 - e) * -60, y + k * gap);
+    fit(it.name, R - L - 100, fs, DISPLAY, 44);
+    g.fillText(clip(it.name, R - L - 100), L + 100 + (1 - e) * -60, y + k * gap);
   });
   g.globalAlpha = 1; g.fillStyle = c.fg; g.font = `600 36px ${BODY}`;
   g.fillText('AI가 추천한 순위예요.', L, 1390);
@@ -420,9 +600,8 @@ function draw(t) {
 let ac = null, song = null;
 const sound = () => document.querySelector('[name=snd]:checked').value;
 function score(out) {
-  const style = sound(), total = duration(), t0 = 0, end = t0 + total;
-  const n = battle() ? ais().length : list().length, beat = STEP / 4;
-  const finale = t0 + INTRO + (battle() ? n : n - 1) * STEP;
+  const style = sound(), l = scenes(), total = duration(), t0 = 0, end = total, beat = .525, bar = beat * 4;
+  const ranks = l.filter(x => x.type === 'rank'), finale = ranks[ranks.length - 1].at;
   const tone = (at, f0, f1, len, vol, type, attack = 0) => {
     const o = ac.createOscillator(), a = ac.createGain();
     o.type = type; o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f1, at + len);
@@ -454,13 +633,13 @@ function score(out) {
       if (at < finale || at > finale + 2.6) tone(at, f, f, beat * .45, .11, 'sawtooth');
       if (k % 2 === 0) hit(at, .035, .5, 3200);
     });
-    for (let k = 0; k < n; k++) tone(t0 + INTRO + k * STEP, 90, 42, .7, .6, 'sine');
+    ranks.forEach(x => tone(x.at, 90, 42, .7, .6, 'sine'));
     for (let at = finale - 1.2, k = 0; at < finale; at += .055, k++) hit(at, .09, .15 + k * .035, 240);
     [220, 277.2, 329.6].forEach(f => tone(finale, f, f, Math.min(3, end - finale - .1), .13, 'sawtooth', .04));
   }
   if (style === 'calm') {
     const chords = [[261.6, 329.6, 392], [220, 261.6, 329.6], [174.6, 220, 261.6], [196, 246.9, 293.7]];
-    steps(STEP, (k, at) => chords[k % 4].forEach(f => tone(at, f, f, STEP * 1.15, .09, 'sine', .5)));
+    steps(bar, (k, at) => chords[k % 4].forEach(f => tone(at, f, f, bar * 1.15, .09, 'sine', .5)));
     steps(beat, (k, at) => { const f = chords[Math.floor(k / 4) % 4][[0, 1, 2, 1][k % 4]] * 2; tone(at, f, f, .7, .09, 'triangle', .02); });
   }
   if (style === 'mine') {
@@ -471,20 +650,68 @@ function score(out) {
   }
 
   const soft = style === 'mine' ? .5 : 1;
-  for (let k = 0; k < n; k++) {
-    if (k < n - 1 || battle()) tone(t0 + INTRO + k * STEP, 440 + k * 60, 880 + k * 80, .18, .2 * soft, 'triangle');
-  }
-  if (battle()) secrets().forEach((_, k) => tone(finale + TALLY + k * FACT, 392, 784, .3, .16 * soft, 'triangle'));
-  else pages().forEach((_, k) => tone(finale + FIRST + k * PAGE, 587.3, 784, .22, .14 * soft, 'triangle'));
+  ranks.slice(0, -1).forEach((x, k) => tone(x.at, 440 + k * 60, 880 + k * 80, .18, .2 * soft, 'triangle'));
+  l.filter(x => ['page', 'tally', 'fact'].includes(x.type)).forEach(x => tone(x.at, 587.3, 784, .22, .14 * soft, 'triangle'));
   [523.3, 659.3, 784, 1046.5].forEach((f, j) => tone(finale + j * .08, f, f, .7, .18 * soft, 'triangle'));
+}
+
+/* ---------- 나레이션: Supertonic-3을 이 기기에서 실행 ---------- */
+const who = () => document.querySelector('[name=who]:checked').value;
+const voice = () => who() && who() + $('voiceNo').value;
+const clipKey = text => voice() + '|' + text;
+let tts = null, ttsId = 0, ttsWait = null;
+// 숫자를 우리말로 풀어 읽기 실수를 줄인다.
+function korean(n) {
+  if (!n) return '영';
+  const d = '영일이삼사오육칠팔구', u = ['', '십', '백', '천'];
+  let out = '';
+  for (const [size, name] of [[1e8, '억'], [1e4, '만'], [1, '']]) {
+    const part = Math.floor(n / size) % 1e4; if (!part) continue;
+    let w = ''; for (let i = 3; i >= 0; i--) { const x = Math.floor(part / 10 ** i) % 10; if (x) w += (x === 1 && i ? '' : d[x]) + u[i]; }
+    out += (w === '일' && name === '만' ? '' : w) + name;
+  }
+  return out;
+}
+const native = n => n < 1 || n > 99 ? korean(n) : ['', '열', '스물', '서른', '마흔', '쉰', '예순', '일흔', '여든', '아흔'][Math.floor(n / 10)] + ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉'][n % 10];
+const spoken = text => text.replace(/\u00a0/g, ' ').replace(/(\d),(?=\d{3})/g, '$1').replace(/TOP (\d)/g, (_, n) => `톱 ${korean(+n)}`)
+  .replace(/(\d+)(?=\s?(곳|표|개|번|갈래|가지))/g, (_, n) => (n === '20' ? '스무' : native(+n)) + ' ').replace(/(\d+)%/g, (_, n) => korean(+n) + ' 퍼센트')
+  .replace(/(\d+)\.(\d+)/g, (_, a, b) => `${korean(+a)} 점 ${[...b].map(x => korean(+x)).join('')}`).replace(/\d+/g, n => n.length > 12 ? n : korean(+n)).replace(/ +/g, ' ');
+function synth(text) {
+  tts ||= Object.assign(new Worker(URL.createObjectURL(new Blob([$('ttsCode').textContent], { type:'text/javascript' }))), {
+    onmessage({ data:m }) {
+      if (m.type === 'load') { if (ttsWait) $('voiceInfo').textContent = m.net ? `목소리를 받고 있어요. ${Math.round(m.got / 1e6)} / 399MB (처음 한 번만)` : '목소리를 준비하고 있어요.'; return; }
+      if (m.id !== ttsWait?.id) return;
+      const w = ttsWait; ttsWait = null;
+      if (m.type === 'error') return w.no(new Error(m.message));
+      const b = new OfflineAudioContext(1, 1, 44100).createBuffer(1, m.wav.length, m.rate); b.copyToChannel(m.wav, 0); w.ok(b);
+    },
+    onerror(e) { tts = null; ttsWait?.no(new Error(e.message || 'worker')); ttsWait = null; },
+  });
+  return new Promise((ok, no) => { ttsWait = { id:++ttsId, ok, no }; tts.postMessage({ id:ttsId, voice:voice(), text:spoken(text) }); });
+}
+let making = null; // 한 번에 하나씩 만든다
+async function speak(alive) {
+  if (!voice()) return;
+  while (making) await making.catch(() => {});
+  making = (async () => {
+    const texts = [...new Set(scenes().map(x => x.say))].filter(t => !clips.has(clipKey(t)));
+    for (const [i, t] of texts.entries()) {
+      if (!alive()) return;
+      say(`나레이션을 만들고 있어요. ${i + 1}/${texts.length} · 이 화면을 켜 두세요`);
+      const key = clipKey(t); clips.set(key, await synth(t));
+    }
+    if (texts.length) { line = null; track = null; $('voiceInfo').textContent = '나레이션이 준비됐어요.'; }
+  })();
+  try { await making; } finally { making = null; }
 }
 
 /* ---------- 재생과 녹화 ---------- */
 const say = m => { $('status').textContent = m; };
 const clock = v => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`;
 async function fonts() {
-  const text = '0123456789위AI에게 물었더니여러분의1위는?…곳의견이갈래로렸어요모두같았표외·하나못정했고른는' + $('title').value + $('end').value
-    + list().map(x => x.name).join('') + ais().map(a => a.name + a.picks.join('')).join('') + '최근개중에등장답변“”,' + '숨은사실%()번' + secrets().map(f => f.title).join('') + pages().map(r => (r.info.question?.text || '') + r.info.others.join('')).join('');
+  const text = '0123456789위출처: GenRank.com샘플영상AI에게 물었더니여러분의1위는?…곳의견이갈래로렸어요모두같았표외·고른는최근개중에등장답변“”,숨은사실%()번'
+    + $('title').value + $('end').value + list().map(x => x.name + (x.info?.question?.text || '') + (x.info?.others || []).join('')).join('')
+    + ais().map(a => a.name + a.picks.join('')).join('') + (S.ai?.facts || []).map(f => f.title).join('');
   try { await Promise.race([document.fonts.load('80px "Black Han Sans"', text), new Promise(r => setTimeout(r, 4000))]); } catch {}
 }
 function showTime() {
@@ -498,12 +725,13 @@ async function poster() { if (S.busy || stopRun) return; still(); await fonts();
 
 // 소리는 미리 한 번에 만들어 두어 어느 지점에서든 이어서 재생할 수 있다.
 async function renderAudio() {
-  if (sound() === 'off') return null;
+  if (sound() === 'off' && !voice()) return null;
   if (track) return track;
   ac = new OfflineAudioContext(2, Math.ceil(duration() * 48000), 48000);
   const gain = ac.createGain(), soft = ac.createDynamicsCompressor(); // 소리가 겹쳐도 깨지지 않게
-  gain.gain.value = .7; gain.connect(soft); soft.connect(ac.destination);
-  score(gain);
+  gain.gain.value = voice() ? .22 : .7; gain.connect(soft); soft.connect(ac.destination); // 말할 때는 음악을 작게
+  if (sound() !== 'off') score(gain);
+  scenes().forEach(x => { if (!x.clip) return; const b = ac.createBufferSource(); b.buffer = x.clip; b.connect(soft); b.start(x.at + .2); });
   return track = await ac.startRendering();
 }
 function source(ctx, buffer, dest) {
@@ -543,19 +771,24 @@ function icon(on) {
 let turn = 0; // 재생 준비 중에 멈추거나 다시 누른 경우를 구분한다.
 function pause() { turn++; stopRun?.(); icon(false); }
 async function play() {
-  const id = ++turn, ctx = sound() === 'off' ? null : context();
+  const id = ++turn, ctx = sound() === 'off' && !voice() ? null : context();
   icon(true); say('');
   try {
     await ctx?.resume();
     await fonts();
+    await speak(() => id === turn);
+    if (id !== turn) return;
+    say('');
     const buffer = await renderAudio();
     if (id !== turn) return;
     if (pos >= duration()) pos = 0;
     if (buffer) source(ctx, buffer).start(0, pos);
     const ended = await run(false);
     if (ended && id === turn) { icon(false); showTime(); }
-  } finally { ctx?.close(); }
+  } catch (e) { console.error(e); if (id === turn) { icon(false); voiceFail(); } }
+  finally { ctx?.close(); }
 }
+const voiceFail = () => say(voice() ? '나레이션을 만들지 못했어요. 와이파이와 저장 공간을 확인하거나 나레이션을 없음으로 바꿔 주세요.' : '재생하지 못했어요. 다시 눌러 주세요.');
 $('play').onclick = () => {
   if (S.busy) return;
   if ($('play').getAttribute('aria-label') === '일시정지') return pause();
@@ -584,7 +817,7 @@ async function tidy(blob, mp4) {
 
 function lock(on) {
   S.busy = on;
-  document.querySelectorAll('#f input,#f select,#f textarea,#quick button,#play,#seek').forEach(e => { e.disabled = on; });
+  document.querySelectorAll('#f input,#f select,#f textarea,#quick button,#check,#listen,#play,#seek').forEach(e => { e.disabled = on; });
   $('make').textContent = on ? '취소' : '영상 만들기';
 }
 $('make').onclick = async () => {
@@ -593,12 +826,16 @@ $('make').onclick = async () => {
   if (!window.MediaRecorder || !cv.captureStream) return say('이 브라우저는 영상 저장을 지원하지 않아요. 최신 크롬이나 사파리에서 열어 주세요.');
   const type = ['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(m => MediaRecorder.isTypeSupported(m));
   if (!type) return say('이 브라우저는 영상 저장을 지원하지 않아요.');
-  const ctx = sound() === 'off' ? null : context();
+  const ctx = sound() === 'off' && !voice() ? null : context();
   clearFile(); lock(true); say('준비하고 있어요.');
   let stream;
   try {
     await ctx?.resume();
     await fonts(); draw(0);
+    let alive = true; stopRun = () => { alive = false; };
+    try { await speak(() => alive); } catch (e) { console.error(e); stopRun = null; return voiceFail(); }
+    stopRun = null; if (!alive) return say('취소했어요.');
+    say('준비하고 있어요.');
     const buffer = await renderAudio(), dest = buffer && ctx.createMediaStreamDestination();
     stream = cv.captureStream(30);
     if (dest) dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
@@ -644,14 +881,14 @@ $('save').onclick = () => {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
   note(PHONE ? "다운로드를 시작했어요. 갤러리나 '내 파일'의 다운로드 폴더에서 확인하세요." : '다운로드 폴더에 저장했어요.');
 };
-function clearFile() { pause(); pos = 0; track = null; file = null; $('saveRow').hidden = true; note(''); }
+function clearFile() { pause(); pos = 0; line = null; track = null; file = null; $('saveRow').hidden = true; note(''); }
 
 /* ---------- 입력 ---------- */
-const defaultTitle = () => battle() ? `${S.data.name} 추천, AI마다 다를까?` : `요즘 AI가 추천하는 ${S.data.name} TOP\u00a0${list().length}`;
+const defaultTitle = () => `요즘 AI가 추천하는 ${S.data.name} TOP\u00a0${list().length || document.querySelector('[name=n]:checked').value}`;
 function changed() {
   if (!S.titleEdited) $('title').value = defaultTitle();
-  clearFile(); say(''); $('count').hidden = $('explain').hidden = battle(); $('secret').hidden = !battle() || !S.ai?.facts?.length;
-  $('post').textContent = `${$('title').value}\n${S.data.sample ? '샘플 데이터로 만든 영상입니다.' : sourceText()}\n${battle() ? '최근 4주 AI 답변에 나온 횟수이며 품질이나 판매 순위가 아닙니다.' : 'AI가 추천한 순위이며 품질이나 판매 순위가 아닙니다.'}${sound() === 'mine' && $('credit').value.trim() ? `\n음악: ${$('credit').value.trim()}` : ''}\n#젠랭크 #GenRank #쇼츠`;
+  clearFile(); say(''); $('explain').hidden = !pages().length; $('aiOn').hidden = !hasAi(); $('secret').hidden = !hasAi() || !S.ai.facts?.length;
+  $('post').textContent = `${$('title').value}\n${S.data.sample ? '샘플 데이터로 만든 영상입니다.' : sourceText()}\nAI가 추천한 순위이며 품질이나 판매 순위가 아닙니다.${voice() ? '\n나레이션: AI 음성(Supertonic)' : ''}${sound() === 'mine' && $('credit').value.trim() ? `\n음악: ${$('credit').value.trim()}` : ''}\n#젠랭크 #GenRank #쇼츠`;
   poster();
 }
 // 찾아낸 사실과 근거. 투표 뒤에 보여 줄 것을 고른다.
@@ -681,13 +918,30 @@ function texts() {
   }));
 }
 async function loadInfo(d) {
-  const miss = d.rankings.filter(r => !r.info && r.id);
+  const shown = d.rankings.slice(0, +document.querySelector('[name=n]:checked').value), miss = shown.filter(r => !r.info && r.id);
   await Promise.all(miss.map(async r => { try { r.info = await get(`/api/genrank?brand=${r.id}`); } catch (e) { console.error(e); } }));
-  const bad = d.rankings.filter(r => !r.info).length;
-  $('moreInfo').textContent = bad ? `설명을 불러오지 못한 브랜드가 ${bad}곳 있어서 영상에서 빠져요. 잠시 뒤 카테고리를 다시 골라 주세요.`
-    : '순위가 모두 나온 뒤 브랜드마다 4초씩 설명해요. 문구는 고칠 수 있어요.';
+  const bad = shown.filter(r => !r.info).length;
+  $('moreInfo').textContent = bad ? `설명을 불러오지 못한 브랜드가 ${bad}곳 있어서 영상에서 빠져요. 잠시 뒤 다시 확인해 주세요.` : '고친 문구가 영상과 나레이션에 그대로 들어가요.';
 }
-$('more').onchange = () => { if (S.live && $('more').checked) pick(); else { texts(); changed(); } };
+$('more').onchange = () => { texts(); changed(); };
+$('showAi').onchange = changed;
+$('voiceNo').append(...[1, 2, 3, 4, 5].map(i => new Option(`목소리 ${i}`, i)));
+document.querySelectorAll('[name=who]').forEach(e => { e.onchange = () => { $('voiceMore').hidden = !who(); changed(); }; });
+$('voiceNo').onchange = changed;
+$('listen').onclick = async () => {
+  if (S.busy || making) return;
+  pause();
+  const ctx = context(), text = '안녕하세요. 이 목소리로 순위를 읽어 드릴게요.', key = clipKey(text);
+  $('listen').disabled = true;
+  try {
+    await ctx.resume();
+    if (!clips.has(key)) { making = synth(text); try { clips.set(key, await making); } finally { making = null; } }
+    $('voiceInfo').textContent = '준비됐어요. 마음에 들면 영상을 만들어 보세요.';
+    const src = source(ctx, clips.get(key)); src.onended = () => ctx.close(); src.start();
+  } catch (e) { console.error(e); ctx.close(); $('voiceInfo').textContent = '목소리를 준비하지 못했어요. 와이파이와 저장 공간을 확인하고 다시 눌러 주세요.'; }
+  finally { $('listen').disabled = false; }
+};
+$('licOpen').onclick = () => $('lic').showModal();
 $('themes').innerHTML = Object.entries(THEMES).map(([k, v]) =>
   `<label><input type="radio" name="theme" value="${k}" ${k === S.theme ? 'checked' : ''}><span class="dot" style="background:${v.bg}"></span>${v.label}</label>`).join('');
 $('title').oninput = () => { S.titleEdited = !!$('title').value.trim(); clearFile(); if (S.titleEdited) changed(); };
@@ -710,8 +964,13 @@ $('song').onchange = async e => {
   } catch { $('songInfo').textContent = '이 파일은 읽을 수 없어요. MP3 파일로 골라 주세요.'; }
 };
 
-document.querySelectorAll('[name=kind]').forEach(e => { e.onchange = () => { S.titleEdited = false; pick(); }; });
-document.querySelectorAll('[name=n]').forEach(e => { e.onchange = () => { texts(); changed(); }; });
+document.querySelectorAll('[name=n]').forEach(e => { e.onchange = async () => {
+  texts(); changed();
+  if (!S.live || !S.loaded || list().every(r => r.info)) return;
+  const d = S.data; say('순위 설명을 더 불러오고 있어요.'); $('make').disabled = $('play').disabled = true;
+  await loadInfo(d);
+  if (S.data === d) { $('make').disabled = $('play').disabled = false; texts(); changed(); }
+}; });
 document.querySelectorAll('[name=theme]').forEach(e => { e.onchange = () => { S.theme = e.value; changed(); }; });
 $('photo').onchange = async e => {
   const f = e.target.files[0];
@@ -738,45 +997,62 @@ async function get(url) {
   return j;
 }
 function fill(cats) { $('cat').replaceChildren(...cats.map(c => new Option(c.name, c.key))); }
+// 결과를 화면에도 글로 보여 준다.
+function showResult() {
+  const box = (title, rows, tag) => {
+    const d = document.createElement('section'), h = document.createElement('h2'), l = document.createElement(tag);
+    h.textContent = title;
+    l.append(...rows.map(([a, b]) => { const li = document.createElement('li'), x = document.createElement('b'), y = document.createElement('span'); x.textContent = a; y.textContent = b; li.append(x, y); return li; }));
+    d.append(h, l); return d;
+  };
+  const out = [box('AI 추천 순위', S.data.rankings.map(r => [`${r.rank}위 ${r.name}`, moveText(r)]), 'ol')];
+  if (ais().length) out.push(box('AI별 선택 (최근 4주)', ais().map(a => [a.name, decided(a) ? `${a.picks.join(', ')} · ${a.trials}개 중 ${a.mentions}개` : '하나로 못 정했어요']), 'ul'));
+  $('result').replaceChildren(...out);
+}
+function done(key) { S.key = key; S.loaded = true; texts(); showResult(); changed(); $('make').disabled = $('play').disabled = $('seek').disabled = false; }
+// 주제를 바꾸면 확인 버튼을 누를 때까지 영상을 비워 둔다.
+function choose() {
+  loadId++;
+  S.loaded = false; S.ai = null; S.data = { name:$('cat').selectedOptions[0]?.textContent || '', week:null, rankings:[], sample:!S.live };
+  $('result').replaceChildren(); $('check').disabled = false; texts(); changed();
+  $('make').disabled = $('play').disabled = $('seek').disabled = true;
+  $('checkInfo').textContent = '버튼을 누르면 순위와 AI별 선택을 불러와 영상을 준비해요.';
+}
 async function pick() {
-  const key = $('cat').value, id = ++loadId, ai = battle();
-  if (!key) return;
-  if (!S.live) { S.data = SAMPLES[key]; S.ai = sampleAi(S.data); S.key = key; texts(); return changed(); }
-  pause(); $('make').disabled = $('play').disabled = true; say('AI 추천 데이터를 불러오고 있어요.');
+  const key = $('cat').value;
+  if (!key || S.busy) return;
+  choose();
+  const id = loadId, info = m => { $('checkInfo').textContent = m; };
+  if (!S.live) { S.data = SAMPLES[key]; S.ai = sampleAi(S.data); info('샘플 결과예요.'); return done(key); }
+  $('check').disabled = true; info('순위와 AI별 선택을 불러오고 있어요.');
   try {
-    const d = await get(`/api/genrank?key=${encodeURIComponent(key)}${ai ? '&view=ai' : ''}`);
+    const q = `/api/genrank?key=${encodeURIComponent(key)}`;
+    const [d, a] = await Promise.all([get(q), get(q + '&view=ai').catch(e => { console.error(e); return null; })]);
     if (id !== loadId) return;
-    if (ai ? d.ais.filter(decided).length < 2 : d.rankings.length < 3) throw { few:true };
-    if (!ai && $('more').checked) {
-      say('순위 설명을 불러오고 있어요.'); await loadInfo(d);
-      if (id !== loadId) return;
-    }
-    if (ai) { S.ai = d; S.data = { name:d.name, week:null, rankings:[] }; }
-    else { S.data = d; S.ai = null; }
-    S.key = key; S.shown = kind(); texts(); changed();
+    if (d.rankings.length < 3) { info('이 주제는 공개된 순위가 부족해요. 다른 주제를 골라 주세요.'); return; }
+    await loadInfo(d);
+    if (id !== loadId) return;
+    S.data = d; S.ai = a; done(key);
+    info(!a ? 'AI별 선택은 불러오지 못했어요. 순위만으로 영상을 만들 수 있어요.' : hasAi() ? '확인했어요. 바로 영상을 만들 수 있어요.' : '이 주제는 AI마다 동률이 많아 순위만 영상에 넣어요.');
   } catch (e) {
     if (id !== loadId) return;
-    // 화면에 남아 있는 데이터에 맞춰 선택을 되돌린다.
-    if (S.shown) document.querySelector(`[name=kind][value=${S.shown}]`).checked = true;
-    if (S.key && [...$('cat').options].some(o => o.value === S.key)) $('cat').value = S.key;
-    changed();
-    say(e.few ? (ai ? '이 주제는 AI마다 동률이 많아 대결을 만들 수 없어요. 다른 주제를 골라 주세요.' : '이 카테고리는 공개된 순위가 부족해요. 다른 카테고리를 골라 주세요.')
-      : /RATE|QUOTA/.test(e.code) ? '지금은 요청이 많아요. 잠시 뒤 다시 골라 주세요.' : '데이터를 불러오지 못했어요. 다시 골라 주세요.');
-  } finally { if (id === loadId) $('make').disabled = $('play').disabled = !ready(); }
+    info(/RATE|QUOTA/.test(e.code) ? '지금은 요청이 많아요. 잠시 뒤 다시 눌러 주세요.' : '데이터를 불러오지 못했어요. 다시 눌러 주세요.');
+  } finally { if (id === loadId) $('check').disabled = false; }
 }
-$('cat').onchange = pick;
+$('check').onclick = pick;
+$('cat').onchange = choose;
 let wait;
 $('q').oninput = () => {
   clearTimeout(wait);
   wait = setTimeout(() => {
     const q = $('q').value.trim(), hit = S.cats.filter(c => c.name.includes(q));
     if (!hit.length) return say('찾는 카테고리가 없어요.');
-    fill(hit); pick();
+    fill(hit); choose();
   }, 500);
 };
 (async () => {
   fill(Object.entries(SAMPLES).map(([key, v]) => ({ key, name:v.name })));
-  S.ai = sampleAi(S.data); texts(); changed();
+  choose(); $('checkInfo').textContent = '';
   try {
     const { categories } = await get('/api/genrank');
     if (!categories.length) throw new Error('empty');
@@ -786,12 +1062,12 @@ $('q').oninput = () => {
     if (hot.length) { $('cat').value = hot[0].key; $('quick').hidden = false; }
     hot.forEach(c => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = c.name;
-      b.onclick = () => { $('q').value = ''; fill(S.cats); $('cat').value = c.key; pick(); };
+      b.onclick = () => { $('q').value = ''; fill(S.cats); $('cat').value = c.key; choose(); };
       $('quick').append(b);
     });
     $('mode').textContent = 'GenRank.com의 최신 AI 추천 순위로 만들어요.';
   } catch { $('mode').textContent = '지금은 샘플 데이터예요. API를 연결하면 실제 순위로 바뀌어요.'; }
-  if (S.live) pick();
+  pick(); // 첫 주제는 바로 보여 준다
 })();
 </script>
 </body>
