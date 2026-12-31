@@ -86,10 +86,6 @@ footer a{color:inherit}
   </div>
   <div><label for="title">첫 화면 제목</label><input type="text" id="title" maxlength="40"></div>
   <div><label for="end">마지막 한마디</label><input type="text" id="end" maxlength="30" value="여러분의 1위는 어디예요?"></div>
-  <fieldset id="count"><legend>순위 개수</legend><div class="pick">
-    <label><input type="radio" name="n" value="3">TOP 3</label>
-    <label><input type="radio" name="n" value="5" checked>TOP 5</label>
-    <label><input type="radio" name="n" value="10">TOP 10</label></div></fieldset>
   <fieldset><legend>영상에 넣을 내용</legend>
     <div class="pick">
       <label><input type="checkbox" id="more" checked>순위 정보</label></div>
@@ -335,8 +331,8 @@ const THEMES = {
 // 샘플은 실제 브랜드가 아니며, 영상에도 샘플이라고 표시된다.
 const sample = (name, prev) => ({ name, week:null, sample:true,
   rankings: prev.map((p, i) => ({ name:`${name} 브랜드 ${'ABCDEFGHIJ'[i]}`, rank:i + 1, prev:p,
-    info:{ text:'여기에 브랜드 소개가 들어가요. API를 연결하면 실제 소개로 바뀌어요.', mentions:90 - i * 8, trials:192, question:{ text:`${name} 추천해 줘`, mentions:20 - i * 2, trials:24 }, others:[] } })) });
-const SAMPLES = { chicken:sample('치킨',[2,1,3,null,4,6,8,7,10,9]), shoes:sample('러닝화',[1,4,2,3,null,5,7,6,9,10]), coffee:sample('커피',[3,1,2,5,4,8,6,7,null,9]) };
+    info:{ text:'여기에 브랜드 소개가 들어가요. API를 연결하면 실제 소개로 바뀌어요.', mentions:90 - i * 8, trials:192, places:[{ total:120 }], others:[{ name:'샘플 이름 1' }, { name:'샘플 이름 2' }], sources:[{ domain:'샘플 사이트' }] } })) });
+const SAMPLES = { chicken:sample('치킨',[2,1,3,null,4,6,8]), shoes:sample('러닝화',[1,4,2,3,null,5,7]), coffee:sample('커피',[3,1,2,5,4,8,6]) };
 
 const splits = [[0,41],[1,33],[0,28],[2,25],[1,30],[0,19]]; // 샘플용 표
 const sampleAi = d => ({ name:d.name, until:null, sample:true,
@@ -344,11 +340,12 @@ const sampleAi = d => ({ name:d.name, until:null, sample:true,
 const HOT = ['라면 및 간편식','커피','러닝화 및 러닝 장비','외식 프랜차이즈','K-드라마'];
 
 const clips = new Map(); // 만들어 둔 나레이션
+const TOP = 7; // 보여 줄 순위 수
 const S = { ai:null, loaded:false, live:false, cats:[], data:SAMPLES.chicken, theme:'navy', photo:null, busy:false, titleEdited:false };
 let raf = 0, stopRun = null, file = null, loadId = 0, pos = 0, track = null;
 
 /* ---------- 장면 순서와 길이 ---------- */
-const list = () => S.data.rankings.slice(0, +document.querySelector('[name=n]:checked').value);
+const list = () => S.data.rankings.slice(0, TOP);
 const ais = () => S.ai ? S.ai.ais : [];
 const ready = () => S.loaded && list().length > 0;
 const pages = () => $('more').checked ? list().filter(r => r.info) : [];
@@ -440,6 +437,21 @@ function brief(text, max = 110) {
   return out.length <= max + 30 ? out : out.slice(0, max).replace(/\s+\S*$/, '') + '…';
 }
 const pageText = r => (r.info.edited ?? brief(r.info.text)).trim();
+const placeOf = f => { const p = f.places || []; return (p.find(x => x.key === S.key) || (S.live ? null : p[0]))?.total; };
+// 자주 나오는 사이트는 주소 대신 이름으로 보여 준다.
+const SITES = { 'blog.naver.com':'네이버 블로그', 'm.blog.naver.com':'네이버 블로그', 'cafe.naver.com':'네이버 카페', 'shopping.naver.com':'네이버 쇼핑', 'search.shopping.naver.com':'네이버 쇼핑',
+  'product.shopping.naver.com':'네이버 쇼핑', 'smartstore.naver.com':'네이버 스마트스토어', 'brand.naver.com':'네이버 브랜드스토어', 'n.news.naver.com':'네이버 뉴스', 'terms.naver.com':'네이버 지식백과',
+  'kin.naver.com':'네이버 지식iN', 'post.naver.com':'네이버 포스트', 'v.daum.net':'다음 뉴스', 'youtube.com':'유튜브', 'instagram.com':'인스타그램', 'tiktok.com':'틱톡', 'facebook.com':'페이스북', 'reddit.com':'레딧',
+  'namu.wiki':'나무위키', 'ko.wikipedia.org':'위키백과', 'en.wikipedia.org':'위키백과(영문)', 'coupang.com':'쿠팡', 'danawa.com':'다나와', 'prod.danawa.com':'다나와', 'brunch.co.kr':'브런치', 'tistory.com':'티스토리' };
+// 순위 데이터의 출처인 GenRank.com 자신은 뺀다.
+const sites = f => [...new Set((f.sources || []).map(x => x.domain.replace(/^www\./, '')).filter(d => !/(^|\.)genrank\.com$/.test(d)).map(d => SITES[d] || d))];
+// 한 줄에 들어가는 만큼만 이어 붙인다.
+function pack(names) {
+  g.font = `48px ${DISPLAY}`;
+  let out = names[0] || '';
+  for (const n of names.slice(1, 3)) { if (g.measureText(`${out}, ${n}`).width > R - L) break; out += `, ${n}`; }
+  return out;
+}
 function drawPage(c, all, k, u, dur) {
   const r = all[k], f = r.info, e = ease(u / .35), e2 = ease((u - .25) / .4), e3 = ease((u - .6) / .4);
   // 몇 번째 순위 정보인지 보여 주는 칸
@@ -460,23 +472,24 @@ function drawPage(c, all, k, u, dur) {
   const text = pageText(r);
   if (text) {
     let size = 62, rows;
-    do { size -= 2; g.font = `600 ${size}px ${BODY}`; rows = wrap(text, R - L); } while (y + rows.length * size * 1.42 > 1130 && size > 34);
+    do { size -= 2; g.font = `600 ${size}px ${BODY}`; rows = wrap(text, R - L); } while (y + rows.length * size * 1.42 > 1040 && size > 34);
     rows.forEach((l, i) => g.fillText(l, L, y + i * size * 1.42));
     y += rows.length * size * 1.42;
   }
 
-  // 근거: 언급 횟수와 가장 많이 추천된 질문
-  g.globalAlpha = e3; y = Math.max(y + 40, text ? 1080 : 800);
+  // 전체에서의 위치, 함께 나온 이름, AI 답변이 참고한 곳
+  g.globalAlpha = e3; y = Math.max(y + 36, text ? 1050 : 800);
   const fact = (label, value) => {
-    g.fillStyle = c.hot; g.font = `600 34px ${BODY}`; g.fillText(label, L, y);
-    g.fillStyle = c.fg; g.font = `48px ${DISPLAY}`;
-    const rows = wrap(value, R - L).slice(0, 2);
-    rows.forEach((l, i) => g.fillText(i === 1 ? clip(l, R - L) : l, L, y + 60 + i * 56));
-    y += 60 + rows.length * 56 + 26;
+    g.fillStyle = c.hot; g.font = `600 36px ${BODY}`; g.fillText(label, L, y);
+    g.fillStyle = c.fg; fit(value, R - L, 54, DISPLAY, 40); g.fillText(clip(value, R - L), L, y + 64);
+    y += 148;
   };
-  if (f.trials) fact('최근 4주, 이 이름이 오른 질문들', `AI 답변 ${f.trials}개 중 ${f.mentions}개에 등장`);
-  if (f.question) fact('가장 많이 추천된 질문', `“${f.question.text}”`);
-  else if (f.others.length) fact('함께 자주 나온 이름', f.others.join(', '));
+  const total = placeOf(f), seen = f.trials ? `AI 답변 ${f.trials}개 중 ${f.mentions}개에 등장` : '';
+  if (total) fact(seen ? `최근 4주, ${seen}` : '전체 순위', `${total}개 중 ${r.rank}위`);
+  else if (seen) fact('최근 4주', seen);
+  const others = pack((f.others || []).map(o => o.name)), from = pack(sites(f));
+  if (others) fact('AI가 함께 자주 말한 이름', others);
+  if (from) fact('AI 답변이 참고한 곳', from);
   g.globalAlpha = 1;
 }
 
@@ -489,7 +502,7 @@ function draw(t) {
   if (now.type === 'page') return drawPage(c, pages(), now.k, u, now.dur);
 
   if (now.type === 'rank') {
-    const i = now.i, r = items[i], top = i === 0, many = n > 5, up = many ? 200 : 0; // 10위까지면 숫자를 줄이고 목록 자리를 넓힌다
+    const i = now.i, r = items[i], top = i === 0, many = n > 5, up = many ? 200 : 0; // 7위까지면 숫자를 줄이고 목록 자리를 넓힌다
     const pop = ease(u / .35), slide = ease((u - (top ? .7 : .25)) / .4);
     if (top) { g.fillStyle = c.hot; g.fillRect(0, H - H * ease(u / .3), W, H); }
     const main = top ? c.on : c.hot, sub = top ? c.on : c.fg;
@@ -506,7 +519,7 @@ function draw(t) {
     g.font = `600 42px ${BODY}`; g.fillText(moveText(r), L, 1108 - up); g.restore();
 
     // 공개된 순위가 아래부터 채워지는 목록
-    const rh = many ? 58 : 62, y0 = many ? 960 : 1200;
+    const rh = many ? 72 : 62, y0 = many ? 960 : 1200;
     items.forEach((it, k) => {
       const shown = k > i || (k === i && slide > .5), y = y0 + k * rh;
       g.globalAlpha = shown ? 1 : .35; g.fillStyle = sub;
@@ -521,7 +534,7 @@ function draw(t) {
   g.fillStyle = c.hot;
   let y = block($('end').value.trim() || '여러분의 1위는?', L, n > 5 ? 390 : 480, R - L, 112, 2);
   y = n > 5 ? Math.max(y, 560) + 50 : Math.max(y, 640) + 40;
-  const gap = n > 5 ? 66 : 118, fs = n > 5 ? 52 : 76;
+  const gap = n > 5 ? 92 : 118, fs = n > 5 ? 62 : 76;
   items.forEach((it, k) => {
     const e = ease((u - k * .07) / .35);
     g.globalAlpha = e; g.fillStyle = k ? c.fg : c.hot;
@@ -647,8 +660,8 @@ async function speak(alive) {
 const say = m => { $('status').textContent = m; };
 const clock = v => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`;
 async function fonts() {
-  const text = '0123456789위출처: GenRank.com샘플영상AI에게 물었더니여러분의1위는?…최근개중에등장답변“”,'
-    + $('title').value + $('end').value + list().map(x => x.name + (x.info?.question?.text || '') + (x.info?.others || []).join('')).join('');
+  const text = '0123456789위출처: GenRank.com샘플영상AI에게 물었더니여러분의1위는?…개중위최근답변등장샘플사이트네이버블로그카페쇼핑스마트스토어브랜드뉴스지식백과iN포스트다음유튜브인스타그램틱톡페이스북레딧나무위키백과영문쿠팡다나와브런치티,()'
+    + $('title').value + $('end').value + list().map(x => x.name + (x.info?.others || []).map(o => o.name).join('') + (x.info?.sources || []).map(o => o.domain).join('')).join('');
   try { await Promise.race([document.fonts.load('80px "Black Han Sans"', text), new Promise(r => setTimeout(r, 4000))]); } catch {}
 }
 function showTime() {
@@ -821,7 +834,7 @@ $('save').onclick = () => {
 function clearFile() { pause(); pos = 0; line = null; track = null; file = null; $('saveRow').hidden = true; note(''); }
 
 /* ---------- 입력 ---------- */
-const defaultTitle = () => `요즘 AI가 추천하는 ${S.data.name} TOP\u00a0${list().length || document.querySelector('[name=n]:checked').value}`;
+const defaultTitle = () => `요즘 AI가 추천하는 ${S.data.name} TOP\u00a0${list().length || TOP}`;
 function changed() {
   if (!S.titleEdited) $('title').value = defaultTitle();
   clearFile(); say(''); $('explain').hidden = !pages().length;
@@ -839,7 +852,7 @@ function texts() {
   }));
 }
 async function loadInfo(d) {
-  const shown = d.rankings.slice(0, +document.querySelector('[name=n]:checked').value), miss = shown.filter(r => !r.info && r.id);
+  const shown = d.rankings.slice(0, TOP), miss = shown.filter(r => !r.info && r.id);
   await Promise.all(miss.map(async r => { try { r.info = await get(`/api/genrank?brand=${r.id}`); } catch (e) { console.error(e); } }));
   const bad = shown.filter(r => !r.info).length;
   $('moreInfo').textContent = bad ? `정보를 불러오지 못한 브랜드가 ${bad}곳 있어서 영상에서 빠져요. 잠시 뒤 다시 확인해 주세요.` : '고친 문구가 영상과 나레이션에 그대로 들어가요.';
@@ -884,13 +897,6 @@ $('song').onchange = async e => {
   } catch { $('songInfo').textContent = '이 파일은 읽을 수 없어요. MP3 파일로 골라 주세요.'; }
 };
 
-document.querySelectorAll('[name=n]').forEach(e => { e.onchange = async () => {
-  texts(); changed();
-  if (!S.live || !S.loaded || list().every(r => r.info)) return;
-  const d = S.data; say('순위 정보를 더 불러오고 있어요.'); $('make').disabled = $('play').disabled = true;
-  await loadInfo(d);
-  if (S.data === d) { $('make').disabled = $('play').disabled = false; texts(); changed(); }
-}; });
 document.querySelectorAll('[name=theme]').forEach(e => { e.onchange = () => { S.theme = e.value; changed(); }; });
 $('photo').onchange = async e => {
   const f = e.target.files[0];
@@ -954,6 +960,7 @@ async function pick() {
     const [d, a] = await Promise.all([get(q), get(q + '&view=ai').catch(e => { console.error(e); return null; })]);
     if (id !== loadId) return;
     if (d.rankings.length < 3) { info('이 주제는 공개된 순위가 부족해요. 다른 주제를 골라 주세요.'); return; }
+    d.rankings = d.rankings.slice(0, TOP);
     await loadInfo(d);
     if (id !== loadId) return;
     S.data = d; S.ai = a; done(key);
