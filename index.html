@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>순위 쇼츠 제작기 | AI 추천 순위를 세로 영상으로</title>
-<meta name="description" content="AI가 추천한 브랜드 순위와 AI끼리 갈린 의견을 9:16 쇼츠 영상으로 만들어 드려요. 데이터 출처 GenRank.com.">
+<meta name="description" content="AI가 추천한 브랜드 순위와 순위 정보를 9:16 쇼츠 영상으로 만들어 드려요. 데이터 출처 GenRank.com.">
 <meta property="og:title" content="순위 쇼츠 제작기">
 <meta property="og:description" content="AI 추천 순위를 골라 바로 세로 영상으로 저장하세요.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/black-han-sans@5/400.css">
@@ -36,13 +36,13 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 .pick label:has(:checked){border-color:var(--ink);font-weight:700}
 .pick input{accent-color:var(--ink);margin:0}
 textarea{font:inherit;width:100%;min-height:96px;padding:8px 12px;border:1.5px solid var(--line);border-radius:8px;background:#fff;color:inherit;resize:vertical}#texts label{margin-top:14px}
-#facts label{font-weight:400;display:flex;gap:10px;align-items:flex-start;padding:12px;border:1.5px solid var(--line);border-radius:8px;background:#fff;margin-bottom:8px;cursor:pointer}#facts input{margin:5px 0 0;flex:none;accent-color:var(--ink)}#facts b{display:block}#facts span{font-size:14px;color:var(--soft)}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline}
 .link{border:0;padding:0;min-height:44px;font-weight:400;text-decoration:underline;color:inherit}
 #result{display:grid;gap:14px;margin-top:6px}#result h2{font-size:16px;margin:0 0 4px}#result ol,#result ul{margin:0;padding:0;list-style:none}
 #result li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}#result li span{color:var(--soft);font-size:14px;text-align:right}
 dialog{max-width:680px;width:calc(100% - 24px);max-height:86vh;border:0;border-radius:12px;padding:20px;color:var(--ink);background:#fff}dialog::backdrop{background:#0008}
 dialog h2{margin:0 0 8px;font-size:20px}dialog li{margin:12px 0;font-size:14px}dialog ol{padding-left:20px}dialog pre{white-space:pre-wrap;font-size:12px;line-height:1.5;background:var(--paper);padding:10px;border-radius:8px;max-height:180px;overflow:auto}
+.notice{margin:10px 0 0;padding:10px 12px;border-radius:8px;background:#fff3cf;font-weight:700;font-size:15px}
 .quick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.quick button{min-height:44px;padding:0 14px;font-weight:400;border-color:var(--line);background:#fff}
 .dot{width:18px;height:18px;border-radius:50%}
 .hint{font-size:14px;color:var(--soft);margin:6px 0 0}
@@ -92,18 +92,17 @@ footer a{color:inherit}
     <label><input type="radio" name="n" value="10">TOP 10</label></div></fieldset>
   <fieldset><legend>영상에 넣을 내용</legend>
     <div class="pick">
-      <label><input type="checkbox" id="more" checked>순위 설명</label>
-      <label id="aiOn"><input type="checkbox" id="showAi" checked>AI 선택 결과</label></div>
-    <div id="secret" hidden><p class="hint" style="margin:14px 0 8px">AI별 답변 횟수를 비교해 찾은 숨은 사실이에요. 고른 것이 영상에 나와요.</p><div id="facts"></div></div>
-    <details id="explain"><summary>설명 문구 고치기</summary><p class="hint" id="moreInfo"></p><div id="texts"></div></details></fieldset>
+      <label><input type="checkbox" id="more" checked>순위 정보</label></div>
+    <details id="explain"><summary>정보 문구 고치기</summary><p class="hint" id="moreInfo"></p><div id="texts"></div></details></fieldset>
   <fieldset><legend>나레이션</legend><div class="pick">
     <label><input type="radio" name="who" value="" checked>없음</label>
     <label><input type="radio" name="who" value="F">여자</label>
     <label><input type="radio" name="who" value="M">남자</label></div>
+    <p class="notice">최초 실행 시 음성 파일 약 400MB 다운로드 시간이 필요합니다.</p>
     <div id="voiceMore" hidden>
       <label for="voiceNo" style="margin-top:14px">목소리</label><select id="voiceNo"></select>
       <button type="button" id="listen" style="margin-top:10px">목소리 들어 보기</button>
-      <p class="hint" id="voiceInfo" role="status">처음 한 번 목소리 파일 약 400MB를 받아요. 와이파이에서 써 주세요. 다음부터는 받지 않아요.</p>
+      <p class="hint" id="voiceInfo" role="status">와이파이에서 받아 주세요. 한 번 받으면 다음부터는 바로 써요.</p>
       <p class="hint">AI 음성(Supertonic)으로 만들고, 영상에 AI 음성이라고 표시해요. 유튜브에 올릴 때 '변경되거나 합성된 콘텐츠'에서 예를 골라 주세요.</p>
     </div></fieldset>
   <fieldset><legend>색</legend><div class="pick" id="themes"></div></fieldset>
@@ -336,13 +335,12 @@ const THEMES = {
 // 샘플은 실제 브랜드가 아니며, 영상에도 샘플이라고 표시된다.
 const sample = (name, prev) => ({ name, week:null, sample:true,
   rankings: prev.map((p, i) => ({ name:`${name} 브랜드 ${'ABCDEFGHIJ'[i]}`, rank:i + 1, prev:p,
-    info:{ text:'여기에 브랜드 소개가 들어가요. API를 연결하면 실제 설명으로 바뀌어요.', mentions:90 - i * 8, trials:192, question:{ text:`${name} 추천해 줘`, mentions:20 - i * 2, trials:24 }, others:[] } })) });
+    info:{ text:'여기에 브랜드 소개가 들어가요. API를 연결하면 실제 소개로 바뀌어요.', mentions:90 - i * 8, trials:192, question:{ text:`${name} 추천해 줘`, mentions:20 - i * 2, trials:24 }, others:[] } })) });
 const SAMPLES = { chicken:sample('치킨',[2,1,3,null,4,6,8,7,10,9]), shoes:sample('러닝화',[1,4,2,3,null,5,7,6,9,10]), coffee:sample('커피',[3,1,2,5,4,8,6,7,null,9]) };
 
 const splits = [[0,41],[1,33],[0,28],[2,25],[1,30],[0,19]]; // 샘플용 표
 const sampleAi = d => ({ name:d.name, until:null, sample:true,
-  ais: splits.map(([b, m], i) => ({ name:`샘플 AI ${i + 1}`, trials:48, mentions:m, picks:[d.rankings[b].name] })),
-  facts:[{ title:`샘플 AI 1이 유독 자주 말한 이름, ${d.rankings[0].name}`, bars:[{ label:'샘플 AI 1', n:41, of:48 }, { label:'나머지 AI', n:62, of:240 }], note:'샘플 숫자예요.' }] });
+  ais: splits.map(([b, m], i) => ({ name:`샘플 AI ${i + 1}`, trials:48, mentions:m, picks:[d.rankings[b].name] })) });
 const HOT = ['라면 및 간편식','커피','러닝화 및 러닝 장비','외식 프랜차이즈','K-드라마'];
 
 const clips = new Map(); // 만들어 둔 나레이션
@@ -354,8 +352,6 @@ const list = () => S.data.rankings.slice(0, +document.querySelector('[name=n]:ch
 const ais = () => S.ai ? S.ai.ais : [];
 const ready = () => S.loaded && list().length > 0;
 const pages = () => $('more').checked ? list().filter(r => r.info) : [];
-const hasAi = () => ais().filter(decided).length > 1;
-const secrets = () => hasAi() ? (S.ai.facts || []).filter(f => !f.off) : [];
 let line = null; // 계산해 둔 장면표. 설정이 바뀌면 비운다.
 function scenes() {
   if (line) return line;
@@ -364,26 +360,14 @@ function scenes() {
   add('intro', 2.6, `${$('title').value.trim() || defaultTitle()}.`);
   for (let i = n - 1; i >= 0; i--) add('rank', i > 4 ? 1.6 : i ? 2.1 : 3.4, i ? `${items[i].rank}위, ${items[i].name}.` : `${items[i].rank}위는, ${items[i].name}!`, { i });
   all.forEach((r, k) => add('page', 4.2, `${r.rank}위 ${r.name}. ${pageText(r)}`, { k }));
-  if ($('showAi').checked && hasAi()) {
-    const c = camps(ais().length), top = c.filter(x => x.by.length === c[0].by.length).slice(0, 2).map(x => x.name).join(', ');
-    add('tally', 5.4, c.length === 1 ? `이름을 고른 AI는 모두 같은 답이었어요. ${c[0].name}.`
-      : `AI들의 선택은 ${c.length}갈래로 갈렸어요. 가장 많이 꼽힌 이름은 ${top}, ${c[0].by.length}표예요.`);
-  }
-  secrets().forEach(f => add('fact', 5, `${f.title}. ${f.bars.map(b => `${b.label}, ${Math.round(b.n / b.of * 100)}%`).join('. ')}.`, { f }));
   add('outro', 3.4, $('end').value.trim() || '여러분의 1위는?');
   let at = 0;
   out.forEach(x => { x.clip = clips.get(clipKey(x.say)); x.dur = Math.max(x.base, x.clip ? x.clip.duration + .7 : 0); x.at = at; at += x.dur; });
   return line = out;
 }
 const duration = () => { const l = scenes(), e = l[l.length - 1]; return e.at + e.dur; };
-// 셋 이상이 동률이면 하나를 고르지 못한 것으로 보고 표에서 뺀다.
+// 셋 이상이 동률이면 하나를 고르지 못한 것으로 본다.
 const decided = a => a.picks.length < 3;
-// 브랜드별로 그 브랜드를 가장 많이 언급한 AI를 모은다.
-function camps(upto) {
-  const m = new Map();
-  ais().slice(0, upto).filter(decided).forEach(a => a.picks.forEach(p => m.set(p, [...(m.get(p) || []), a.name])));
-  return [...m].map(([name, by]) => ({ name, by })).sort((a, b) => b.by.length - a.by.length);
-}
 const ease = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 4);
 
 /* ---------- 그리기 ---------- */
@@ -448,50 +432,6 @@ function intro(c, t, label) {
   g.globalAlpha = 1;
 }
 
-function drawFact(c, f, u) {
-  const e = ease(u / .4), e2 = ease((u - .5) / .4);
-  g.globalAlpha = e; g.fillStyle = c.hot; g.font = `64px ${DISPLAY}`; g.fillText('숨은 사실', L, 380);
-  g.fillStyle = c.fg;
-  let y = Math.max(block(f.title, L, 510 + (1 - e) * 60, R - L, 104, 4), 800) + 30;
-  f.bars.forEach((b, i) => {
-    const grow = ease((u - .8 - i * .35) / .7), pct = Math.round(b.n / b.of * 100);
-    g.globalAlpha = e2; g.fillStyle = c.fg; g.font = `600 42px ${BODY}`; g.fillText(clip(b.label, R - L), L, y);
-    g.globalAlpha = .2 * e2; g.fillRect(L, y + 22, R - L, 52);
-    g.globalAlpha = e2; g.fillStyle = i ? c.fg : c.hot; g.fillRect(L, y + 22, (R - L) * b.n / b.of * grow, 52);
-    g.fillStyle = c.fg; g.font = `48px ${DISPLAY}`;
-    g.fillText(`${b.of}${b.unit || '개'} 중 ${b.n}${b.unit || '개'} (${pct}%)`, L, y + 132);
-    y += 222;
-  });
-  g.globalAlpha = e2; g.font = `600 34px ${BODY}`;
-  wrap(f.note, R - L).slice(0, 2).forEach((l, i) => g.fillText(l, L, y - 6 + i * 46));
-  g.globalAlpha = 1;
-}
-
-function drawTally(c, u) {
-  const list = ais(), n = list.length;
-  const all = camps(n), e = ease(u / .35), voters = list.filter(decided).length, same = all.length === 1;
-  g.globalAlpha = e; g.fillStyle = c.hot;
-  let y = block(same ? (voters === n ? '의견이 모두 같았어요' : '고른 AI는 모두 같았어요') : `의견이 ${all.length}갈래로 갈렸어요`, L, 400, R - L, 124, 2);
-  y = Math.max(y, 560) + 30;
-  const shown = all.slice(0, 5), gap = Math.min(190, 700 / shown.length);
-  shown.forEach((q, k) => {
-    const s = ease((u - .15 - k * .1) / .35), x = L + (1 - s) * -60;
-    g.globalAlpha = s; g.fillStyle = k ? c.fg : c.hot;
-    fit(q.name, R - L - 170, 72, DISPLAY, 44); g.fillText(clip(q.name, R - L - 170), x, y + k * gap);
-    g.font = `72px ${DISPLAY}`; g.textAlign = 'right'; g.fillText(`${q.by.length}표`, R, y + k * gap); g.textAlign = 'left';
-    g.fillStyle = c.fg;
-    // AI 이름은 이름 중간에서 끊지 않고, 자리가 있으면 두 줄까지 쓴다.
-    const names = q.by.map(b => b.replace(/ /g, '\u00a0')).join(', '), max = gap >= 170 ? 2 : 1;
-    let fs = 38, rows;
-    do { fs -= 2; g.font = `600 ${fs}px ${BODY}`; rows = wrap(names, R - L); } while (rows.length > max && fs > 24);
-    rows.slice(0, max).forEach((l, i) => g.fillText(l, x, y + k * gap + 54 + i * (fs + 6)));
-  });
-  g.globalAlpha = 1; g.fillStyle = c.fg;
-  if (voters < n) { g.font = `600 36px ${BODY}`; g.fillText(`동률이라 하나로 못 정한 AI ${n - voters}곳`, L, 1335); }
-  g.font = `44px ${DISPLAY}`;
-  g.font = `600 34px ${BODY}`; g.fillText('AI 답변에 나온 횟수이며 품질 평가가 아니에요.', L, 1460);
-}
-
 // 긴 소개는 문장 단위로 줄이고, 첫 문장부터 길면 낱말에서 끊는다.
 function brief(text, max = 110) {
   const parts = text.replace(/\s+/g, ' ').trim().replace(/([.!?]) /g, '$1\n').split('\n');
@@ -502,7 +442,7 @@ function brief(text, max = 110) {
 const pageText = r => (r.info.edited ?? brief(r.info.text)).trim();
 function drawPage(c, all, k, u, dur) {
   const r = all[k], f = r.info, e = ease(u / .35), e2 = ease((u - .25) / .4), e3 = ease((u - .6) / .4);
-  // 몇 번째 설명인지 보여 주는 칸
+  // 몇 번째 순위 정보인지 보여 주는 칸
   const w = (R - L + 12) / all.length;
   all.forEach((_, i) => {
     g.fillStyle = c.fg; g.globalAlpha = .28; g.fillRect(L + i * w, 268, w - 12, 8);
@@ -547,8 +487,6 @@ function draw(t) {
   const line = scenes(), now = line.findLast(x => t >= x.at) || line[0], u = t - now.at;
   if (now.type === 'intro') return intro(c, u, 'AI에게 물었더니');
   if (now.type === 'page') return drawPage(c, pages(), now.k, u, now.dur);
-  if (now.type === 'tally') return drawTally(c, u);
-  if (now.type === 'fact') return drawFact(c, now.f, u);
 
   if (now.type === 'rank') {
     const i = now.i, r = items[i], top = i === 0, many = n > 5, up = many ? 200 : 0; // 10위까지면 숫자를 줄이고 목록 자리를 넓힌다
@@ -651,7 +589,7 @@ function score(out) {
 
   const soft = style === 'mine' ? .5 : 1;
   ranks.slice(0, -1).forEach((x, k) => tone(x.at, 440 + k * 60, 880 + k * 80, .18, .2 * soft, 'triangle'));
-  l.filter(x => ['page', 'tally', 'fact'].includes(x.type)).forEach(x => tone(x.at, 587.3, 784, .22, .14 * soft, 'triangle'));
+  l.filter(x => x.type === 'page').forEach(x => tone(x.at, 587.3, 784, .22, .14 * soft, 'triangle'));
   [523.3, 659.3, 784, 1046.5].forEach((f, j) => tone(finale + j * .08, f, f, .7, .18 * soft, 'triangle'));
 }
 
@@ -709,9 +647,8 @@ async function speak(alive) {
 const say = m => { $('status').textContent = m; };
 const clock = v => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`;
 async function fonts() {
-  const text = '0123456789위출처: GenRank.com샘플영상AI에게 물었더니여러분의1위는?…곳의견이갈래로렸어요모두같았표외·고른는최근개중에등장답변“”,숨은사실%()번'
-    + $('title').value + $('end').value + list().map(x => x.name + (x.info?.question?.text || '') + (x.info?.others || []).join('')).join('')
-    + ais().map(a => a.name + a.picks.join('')).join('') + (S.ai?.facts || []).map(f => f.title).join('');
+  const text = '0123456789위출처: GenRank.com샘플영상AI에게 물었더니여러분의1위는?…최근개중에등장답변“”,'
+    + $('title').value + $('end').value + list().map(x => x.name + (x.info?.question?.text || '') + (x.info?.others || []).join('')).join('');
   try { await Promise.race([document.fonts.load('80px "Black Han Sans"', text), new Promise(r => setTimeout(r, 4000))]); } catch {}
 }
 function showTime() {
@@ -887,28 +824,12 @@ function clearFile() { pause(); pos = 0; line = null; track = null; file = null;
 const defaultTitle = () => `요즘 AI가 추천하는 ${S.data.name} TOP\u00a0${list().length || document.querySelector('[name=n]:checked').value}`;
 function changed() {
   if (!S.titleEdited) $('title').value = defaultTitle();
-  clearFile(); say(''); $('explain').hidden = !pages().length; $('aiOn').hidden = !hasAi(); $('secret').hidden = !hasAi() || !S.ai.facts?.length;
+  clearFile(); say(''); $('explain').hidden = !pages().length;
   $('post').textContent = `${$('title').value}\n${S.data.sample ? '샘플 데이터로 만든 영상입니다.' : sourceText()}\nAI가 추천한 순위이며 품질이나 판매 순위가 아닙니다.${voice() ? '\n나레이션: AI 음성(Supertonic)' : ''}${sound() === 'mine' && $('credit').value.trim() ? `\n음악: ${$('credit').value.trim()}` : ''}\n#젠랭크 #GenRank #쇼츠`;
   poster();
 }
-// 찾아낸 사실과 근거. 투표 뒤에 보여 줄 것을 고른다.
-function factList() {
-  $('facts').replaceChildren(...(S.ai?.facts || []).map((f, i) => {
-    if (f.off === undefined) f.off = i > 1;
-    const l = document.createElement('label'), x = document.createElement('input'), d = document.createElement('div');
-    x.type = 'checkbox'; x.checked = !f.off; x.onchange = () => { f.off = !x.checked; changed(); };
-    const b = document.createElement('b'), p = document.createElement('span');
-    b.textContent = f.title; p.textContent = f.bars.map(v => `${v.label}: ${v.of}${v.unit || '개'} 중 ${v.n}${v.unit || '개'}`).join(' / ');
-    d.append(b, p); l.append(x, d); return l;
-  }));
-  if (S.live && S.key && S.ai) {
-    const a = document.createElement('a'); a.href = `https://www.genrank.com/ko-kr/c/${S.key}`; a.target = '_blank'; a.rel = 'noopener';
-    a.textContent = 'GenRank.com에서 원본 보기'; a.style.color = 'inherit'; $('facts').append(a);
-  }
-}
-// 설명 문구를 고치는 칸
+// 정보 문구를 고치는 칸
 function texts() {
-  factList();
   $('texts').replaceChildren(...pages().map(r => {
     const box = document.createElement('div'), l = document.createElement('label'), a = document.createElement('textarea');
     a.id = `text${r.rank}`; l.htmlFor = a.id; l.textContent = `${r.rank}위 ${r.name}`; a.maxLength = 160;
@@ -921,10 +842,9 @@ async function loadInfo(d) {
   const shown = d.rankings.slice(0, +document.querySelector('[name=n]:checked').value), miss = shown.filter(r => !r.info && r.id);
   await Promise.all(miss.map(async r => { try { r.info = await get(`/api/genrank?brand=${r.id}`); } catch (e) { console.error(e); } }));
   const bad = shown.filter(r => !r.info).length;
-  $('moreInfo').textContent = bad ? `설명을 불러오지 못한 브랜드가 ${bad}곳 있어서 영상에서 빠져요. 잠시 뒤 다시 확인해 주세요.` : '고친 문구가 영상과 나레이션에 그대로 들어가요.';
+  $('moreInfo').textContent = bad ? `정보를 불러오지 못한 브랜드가 ${bad}곳 있어서 영상에서 빠져요. 잠시 뒤 다시 확인해 주세요.` : '고친 문구가 영상과 나레이션에 그대로 들어가요.';
 }
 $('more').onchange = () => { texts(); changed(); };
-$('showAi').onchange = changed;
 $('voiceNo').append(...[1, 2, 3, 4, 5].map(i => new Option(`목소리 ${i}`, i)));
 document.querySelectorAll('[name=who]').forEach(e => { e.onchange = () => { $('voiceMore').hidden = !who(); changed(); }; });
 $('voiceNo').onchange = changed;
@@ -967,7 +887,7 @@ $('song').onchange = async e => {
 document.querySelectorAll('[name=n]').forEach(e => { e.onchange = async () => {
   texts(); changed();
   if (!S.live || !S.loaded || list().every(r => r.info)) return;
-  const d = S.data; say('순위 설명을 더 불러오고 있어요.'); $('make').disabled = $('play').disabled = true;
+  const d = S.data; say('순위 정보를 더 불러오고 있어요.'); $('make').disabled = $('play').disabled = true;
   await loadInfo(d);
   if (S.data === d) { $('make').disabled = $('play').disabled = false; texts(); changed(); }
 }; });
@@ -1007,6 +927,10 @@ function showResult() {
   };
   const out = [box('AI 추천 순위', S.data.rankings.map(r => [`${r.rank}위 ${r.name}`, moveText(r)]), 'ol')];
   if (ais().length) out.push(box('AI별 선택 (최근 4주)', ais().map(a => [a.name, decided(a) ? `${a.picks.join(', ')} · ${a.trials}개 중 ${a.mentions}개` : '하나로 못 정했어요']), 'ul'));
+  if (S.live) {
+    const a = document.createElement('a'); a.href = `https://www.genrank.com/ko-kr/c/${S.key}`; a.target = '_blank'; a.rel = 'noopener';
+    a.textContent = 'GenRank.com에서 원본 보기'; a.style.color = 'inherit'; out.push(a);
+  }
   $('result').replaceChildren(...out);
 }
 function done(key) { S.key = key; S.loaded = true; texts(); showResult(); changed(); $('make').disabled = $('play').disabled = $('seek').disabled = false; }
@@ -1033,7 +957,7 @@ async function pick() {
     await loadInfo(d);
     if (id !== loadId) return;
     S.data = d; S.ai = a; done(key);
-    info(!a ? 'AI별 선택은 불러오지 못했어요. 순위만으로 영상을 만들 수 있어요.' : hasAi() ? '확인했어요. 바로 영상을 만들 수 있어요.' : '이 주제는 AI마다 동률이 많아 순위만 영상에 넣어요.');
+    info(!a ? 'AI별 선택은 불러오지 못했어요. 순위만으로 영상을 만들 수 있어요.' : '확인했어요. 바로 영상을 만들 수 있어요.');
   } catch (e) {
     if (id !== loadId) return;
     info(/RATE|QUOTA/.test(e.code) ? '지금은 요청이 많아요. 잠시 뒤 다시 눌러 주세요.' : '데이터를 불러오지 못했어요. 다시 눌러 주세요.');
