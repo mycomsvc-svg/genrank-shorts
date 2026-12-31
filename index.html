@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>순위 쇼츠 제작기 | AI 추천 순위를 세로 영상으로</title>
+<meta name="description" content="카테고리를 고르면 AI가 추천한 브랜드 순위를 9:16 쇼츠 영상으로 만들어 드려요. 데이터 출처 GenRank.com.">
+<meta property="og:title" content="순위 쇼츠 제작기">
+<meta property="og:description" content="AI 추천 순위를 골라 바로 세로 영상으로 저장하세요.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/black-han-sans@5/400.css">
+<style>
+:root{--ink:#17201c;--paper:#f3f5f1;--line:#c5ccc5;--soft:#56615a;--go:#d63a22}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif;word-break:keep-all}
+main{max-width:940px;margin:auto;padding:20px 16px 56px;display:grid;gap:24px}
+h1{font:400 30px/1.15 "Black Han Sans",sans-serif;margin:0}
+.mode{margin:6px 0 0;color:var(--soft);font-size:14px}
+.stage{display:grid;justify-items:center;gap:12px;align-content:start}
+canvas{height:min(58vh,560px);aspect-ratio:9/16;border-radius:10px;background:#14213d;display:block}
+.row{display:flex;gap:8px;width:100%;max-width:340px}
+button{font:inherit;font-weight:700;min-height:48px;padding:0 16px;border-radius:8px;border:1.5px solid var(--ink);background:transparent;color:inherit;cursor:pointer}
+button.go{background:var(--go);border-color:var(--go);color:#fff;flex:1}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #2b6cb0;outline-offset:2px}
+.status{min-height:24px;margin:0;font-size:14px;text-align:center}
+form{display:grid;gap:18px;align-content:start}
+label,legend{display:block;font-weight:700;padding:0;margin-bottom:6px}
+input[type=text],input[type=search],select{font:inherit;width:100%;min-height:48px;padding:8px 12px;border:1.5px solid var(--line);border-radius:8px;background:#fff;color:inherit}
+input[type=search]{margin-bottom:8px}
+input[type=file]{font:inherit;width:100%}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+.pick{display:flex;flex-wrap:wrap;gap:8px}
+.pick label{margin:0;font-weight:400;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:8px;background:#fff;cursor:pointer}
+.pick label:has(:checked){border-color:var(--ink);font-weight:700}
+.pick input{accent-color:var(--ink);margin:0}
+.dot{width:18px;height:18px;border-radius:50%}
+.hint{font-size:14px;color:var(--soft);margin:6px 0 0}
+#post{white-space:pre-wrap;background:#fff;border:1.5px solid var(--line);border-radius:8px;padding:12px;margin:0 0 8px;overflow-wrap:anywhere}
+footer{border-top:1px solid var(--line);padding-top:14px;font-size:14px;color:var(--soft)}
+footer a{color:inherit}
+@media(min-width:800px){main{grid-template-columns:360px 1fr;gap:24px 48px;padding-top:36px}header,footer{grid-column:1/-1}h1{font-size:40px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>순위 쇼츠 제작기</h1>
+  <p class="mode" id="mode" role="status">순위 데이터를 확인하고 있어요.</p>
+</header>
+
+<section class="stage" aria-label="영상 미리보기">
+  <canvas id="cv" width="1080" height="1920" role="img" aria-label="순위 영상 미리보기"></canvas>
+  <div class="row">
+    <button type="button" id="play">재생</button>
+    <button type="button" id="make" class="go">영상 만들기</button>
+  </div>
+  <div class="row" id="saveRow" hidden><button type="button" id="save" class="go">영상 저장</button></div>
+  <p class="status" id="status" role="status"></p>
+</section>
+
+<form id="f" onsubmit="return false">
+  <div>
+    <label for="cat">카테고리</label>
+    <input type="search" id="q" placeholder="이름으로 찾기" aria-label="카테고리 이름으로 찾기" hidden>
+    <select id="cat"></select>
+  </div>
+  <div><label for="title">첫 화면 제목</label><input type="text" id="title" maxlength="40"></div>
+  <div><label for="end">마지막 한마디</label><input type="text" id="end" maxlength="30" value="여러분의 1위는 어디예요?"></div>
+  <fieldset><legend>순위 개수</legend><div class="pick">
+    <label><input type="radio" name="n" value="3">TOP 3</label>
+    <label><input type="radio" name="n" value="5" checked>TOP 5</label></div></fieldset>
+  <fieldset><legend>색</legend><div class="pick" id="themes"></div></fieldset>
+  <div><label for="photo">배경 사진 (선택)</label><input type="file" id="photo" accept="image/*">
+    <p class="hint">사진은 이 기기 안에서만 쓰이고 서버로 올라가지 않아요.</p></div>
+  <fieldset><legend>소리</legend><div class="pick"><label><input type="checkbox" id="snd" checked>비트와 효과음 넣기</label></div></fieldset>
+  <div><label>올릴 때 쓸 글</label><p id="post"></p><button type="button" id="copy">글 복사</button></div>
+</form>
+
+<footer>데이터 출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a>. AI 서비스가 추천한 순위이며 품질이나 판매 순위가 아니에요.</footer>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const cv = $('cv'), g = cv.getContext('2d'), W = 1080, H = 1920, L = 80, R = 940;
+const DISPLAY = '"Black Han Sans","Noto Sans CJK KR",sans-serif';
+const BODY = 'system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif';
+const THEMES = {
+  navy:   { label:'남색', bg:'#14213d', fg:'#ffffff', hot:'#ffc62b', on:'#14213d' },
+  tomato: { label:'토마토', bg:'#d63a22', fg:'#ffffff', hot:'#ffffff', on:'#a82412' },
+  mint:   { label:'민트', bg:'#bfe8d4', fg:'#12382b', hot:'#12382b', on:'#d9fbe9' },
+};
+// 샘플은 실제 브랜드가 아니며, 영상에도 샘플이라고 표시된다.
+const sample = (name, prev) => ({ name, week:null, sample:true,
+  rankings: prev.map((p, i) => ({ name:`${name} 브랜드 ${'ABCDE'[i]}`, rank:i + 1, prev:p })) });
+const SAMPLES = { chicken:sample('치킨',[2,1,3,null,4]), shoes:sample('러닝화',[1,4,2,3,null]), coffee:sample('커피',[3,1,2,5,4]) };
+
+const S = { live:false, cats:[], data:SAMPLES.chicken, theme:'navy', photo:null, busy:false, titleEdited:false };
+let raf = 0, stopRun = null, file = null, loadId = 0;
+
+/* ---------- 시간표 ---------- */
+const INTRO = 2.6, STEP = 2.1, FIRST = 3.4, OUTRO = 3.4;
+const list = () => S.data.rankings.slice(0, +document.querySelector('[name=n]:checked').value);
+const duration = () => INTRO + (list().length - 1) * STEP + FIRST + OUTRO;
+const ease = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 4);
+
+/* ---------- 그리기 ---------- */
+function fit(text, max, size, family, min = 34) {
+  do { g.font = `${size}px ${family}`; if (g.measureText(text).width <= max) return size; size -= 4; } while (size > min);
+  return size;
+}
+function clip(text, max) {
+  if (g.measureText(text).width <= max) return text;
+  while (text && g.measureText(text + '…').width > max) text = text.slice(0, -1);
+  return text + '…';
+}
+function wrap(text, max) {
+  const out = []; let line = '';
+  for (const w of text.split(/ +/)) {
+    const next = line ? line + ' ' + w : w;
+    if (g.measureText(next).width <= max) { line = next; continue; }
+    if (line) out.push(line);
+    line = '';
+    for (const ch of w) { if (g.measureText(line + ch).width > max) { out.push(line); line = ''; } line += ch; }
+  }
+  if (line) out.push(line);
+  return out;
+}
+function block(text, x, y, max, size, maxLines, lead = 1.14) {
+  let lines;
+  do { g.font = `${size}px ${DISPLAY}`; lines = wrap(text, max); size -= 6; } while (lines.length > maxLines && size > 50);
+  size += 6;
+  lines.forEach((l, i) => g.fillText(l, x, y + i * size * lead));
+  return y + lines.length * size * lead;
+}
+const sourceText = () => S.data.sample ? '샘플 데이터 · 실제 순위 아님' : `출처: GenRank.com${S.data.week ? ` · ${S.data.week} 주` : ''}`;
+const moveText = r => r.prev == null ? '지난 순위 정보 없음'
+  : r.prev === r.rank ? '지난번과 같은 순위'
+  : r.prev > r.rank ? `지난번 ${r.prev}위에서 ▲ ${r.prev - r.rank}` : `지난번 ${r.prev}위에서 ▼ ${r.rank - r.prev}`;
+
+function backdrop(c) {
+  g.globalAlpha = 1; g.fillStyle = c.bg; g.fillRect(0, 0, W, H);
+  if (S.photo) {
+    const p = S.photo, k = Math.max(W / p.width, H / p.height);
+    g.drawImage(p, (W - p.width * k) / 2, (H - p.height * k) / 2, p.width * k, p.height * k);
+    g.globalAlpha = .78; g.fillStyle = c.bg; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
+  }
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  g.fillStyle = c.fg; g.font = `600 36px ${BODY}`; g.fillText(sourceText(), L, 190);
+}
+
+function draw(t) {
+  const c = THEMES[S.theme], items = list(), n = items.length;
+  backdrop(c);
+  if (!n) return;
+  const ranksEnd = INTRO + (n - 1) * STEP + FIRST;
+
+  if (t < INTRO) {
+    const e = ease(t / .5);
+    g.fillStyle = c.hot; g.font = `64px ${DISPLAY}`; g.fillText('AI에게 물었더니', L, 560);
+    g.fillStyle = c.fg; g.globalAlpha = e;
+    block($('title').value.trim() || defaultTitle(), L, 730 + (1 - e) * 90, R - L, 156, 4);
+    g.globalAlpha = 1;
+    return;
+  }
+
+  if (t < ranksEnd) {
+    const step = Math.min(n - 1, Math.floor((t - INTRO) / STEP));
+    const i = n - 1 - step, r = items[i], u = t - INTRO - step * STEP, top = i === 0;
+    const pop = ease(u / .35), slide = ease((u - (top ? .7 : .25)) / .4);
+    if (top) { g.fillStyle = c.hot; g.fillRect(0, H - H * ease(u / .3), W, H); }
+    const main = top ? c.on : c.hot, sub = top ? c.on : c.fg;
+
+    g.save(); g.fillStyle = main; g.translate(L, 860); g.scale(1.5 - .5 * pop, 1.5 - .5 * pop); g.globalAlpha = pop;
+    g.font = `680px ${DISPLAY}`; g.fillText(r.rank, -20, 0);
+    const w = g.measureText(r.rank).width;
+    g.font = `150px ${DISPLAY}`; g.fillText('위', w + 10, 0); g.restore();
+    if (top) { g.fillStyle = sub; g.font = `600 36px ${BODY}`; g.fillText(sourceText(), L, 190); }
+
+    g.save(); g.globalAlpha = slide; g.translate((1 - slide) * -140, 0); g.fillStyle = sub;
+    if (fit(r.name, R - L, 136, DISPLAY, 80) > 80) g.fillText(r.name, L, 1030);
+    else block(r.name, L, 960, R - L, 80, 2, 1.05);
+    g.font = `600 42px ${BODY}`; g.fillText(moveText(r), L, 1108); g.restore();
+
+    // 공개된 순위가 아래부터 채워지는 목록
+    const rh = 62, y0 = 1200;
+    items.forEach((it, k) => {
+      const shown = k > i || (k === i && slide > .5), y = y0 + k * rh;
+      g.globalAlpha = shown ? 1 : .35; g.fillStyle = sub;
+      g.font = `46px ${DISPLAY}`; g.fillText(it.rank, L, y + 44);
+      if (shown) { g.font = `46px ${DISPLAY}`; g.fillText(clip(it.name, R - L - 80), L + 80, y + 44); }
+      else g.fillRect(L + 80, y + 27, 240, 4);
+    });
+    g.globalAlpha = 1;
+    return;
+  }
+
+  const u = t - ranksEnd;
+  g.fillStyle = c.hot;
+  let y = block($('end').value.trim() || '여러분의 1위는?', L, 480, R - L, 112, 2);
+  y = Math.max(y, 640) + 40;
+  items.forEach((it, k) => {
+    const e = ease((u - k * .07) / .35);
+    g.globalAlpha = e; g.fillStyle = k ? c.fg : c.hot;
+    g.font = `76px ${DISPLAY}`; g.fillText(it.rank, L + (1 - e) * -60, y + k * 118);
+    fit(it.name, R - L - 100, 76, DISPLAY, 44);
+    g.fillText(clip(it.name, R - L - 100), L + 100 + (1 - e) * -60, y + k * 118);
+  });
+  g.globalAlpha = 1; g.fillStyle = c.fg; g.font = `600 36px ${BODY}`;
+  g.fillText('AI가 추천한 순위예요.', L, 1390);
+  g.fillText('품질이나 판매 순위가 아니에요.', L, 1442);
+}
+
+/* ---------- 소리: 외부 음원 없이 직접 합성 ---------- */
+let ac = null;
+function score(out) {
+  const t0 = ac.currentTime + .05, end = t0 + duration(), n = list().length;
+  const tone = (at, f0, f1, len, vol, type) => {
+    const o = ac.createOscillator(), a = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f1, at + len);
+    a.gain.setValueAtTime(vol, at); a.gain.exponentialRampToValueAtTime(.001, at + len);
+    o.connect(a).connect(out); o.start(at); o.stop(at + len);
+  };
+  const beat = STEP / 4;
+  for (let k = 0, at = t0; at < end - .3; k++, at = t0 + k * beat) {
+    tone(at, 150, 45, .22, .5, 'sine');
+    tone(at + beat / 2, 5200, 3800, .04, .05, 'square');
+    const bass = [110, 110, 130.8, 98][Math.floor(k / 4) % 4];
+    tone(at + beat / 2, bass, bass * .99, .2, .16, 'triangle');
+  }
+  for (let k = 0; k < n; k++) {
+    const at = t0 + INTRO + k * STEP;
+    if (k < n - 1) tone(at, 440 + k * 60, 880 + k * 80, .18, .2, 'triangle');
+    else [523.3, 659.3, 784, 1046.5].forEach((f, j) => tone(at + j * .08, f, f, .7, .18, 'triangle'));
+  }
+}
+
+/* ---------- 재생과 녹화 ---------- */
+const say = m => { $('status').textContent = m; };
+async function fonts() {
+  const text = '0123456789위AI에게 물었더니여러분의1위는?…' + $('title').value + $('end').value + list().map(x => x.name).join('');
+  try { await Promise.race([document.fonts.load('80px "Black Han Sans"', text), new Promise(r => setTimeout(r, 4000))]); } catch {}
+}
+async function poster() { if (S.busy) return; draw(1.5); await fonts(); if (!S.busy) draw(1.5); }
+
+// 끝까지 재생되면 true, 중단되면 false
+function run(record) {
+  return new Promise(resolve => {
+    const total = duration(), t0 = performance.now() + (record ? 0 : 50);
+    let done = false;
+    const finish = ok => {
+      if (done) return; done = true;
+      cancelAnimationFrame(raf); stopRun = null;
+      document.removeEventListener('visibilitychange', hide); resolve(ok);
+    };
+    const hide = () => { if (document.hidden) finish(false); };
+    document.addEventListener('visibilitychange', hide);
+    stopRun = () => finish(false);
+    const tick = now => {
+      const t = Math.max(0, (now - t0) / 1000);
+      draw(Math.min(t, total - .01));
+      if (record) say(`영상 만드는 중 ${Math.min(99, Math.floor(t / total * 100))}% · 이 화면을 켜 두세요`);
+      t >= total ? finish(true) : raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+  });
+}
+function lock(on, recording) {
+  S.busy = on;
+  document.querySelectorAll('#f input,#f select').forEach(e => { e.disabled = on; });
+  $('make').disabled = on; $('play').textContent = on ? (recording ? '취소' : '멈춤') : '재생';
+}
+async function audio(record) {
+  if (!$('snd').checked) return null;
+  ac = new (window.AudioContext || window.webkitAudioContext)();
+  await ac.resume();
+  const master = ac.createGain(); master.gain.value = .7; master.connect(ac.destination);
+  let dest = null;
+  if (record) { dest = ac.createMediaStreamDestination(); master.connect(dest); }
+  return { master, dest };
+}
+const closeAudio = () => { if (ac) { ac.close(); ac = null; } };
+
+$('play').onclick = async () => {
+  if (S.busy) { stopRun?.(); return; }
+  if (!list().length) return;
+  lock(true, false); say('');
+  try { const a = await audio(false); await fonts(); if (a) score(a.master); await run(false); }
+  finally { closeAudio(); lock(false); poster(); }
+};
+
+$('make').onclick = async () => {
+  if (S.busy || !list().length) return;
+  if (!window.MediaRecorder || !cv.captureStream) return say('이 브라우저는 영상 저장을 지원하지 않아요. 최신 크롬이나 사파리에서 열어 주세요.');
+  const type = ['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(m => MediaRecorder.isTypeSupported(m));
+  if (!type) return say('이 브라우저는 영상 저장을 지원하지 않아요.');
+  lock(true, true); clearFile(); say('준비하고 있어요.');
+  let stream;
+  try {
+    const a = await audio(true); await fonts(); draw(0);
+    stream = cv.captureStream(30);
+    if (a) a.dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+    const rec = new MediaRecorder(stream, { mimeType:type, videoBitsPerSecond:8e6, audioBitsPerSecond:128e3 }), parts = [];
+    rec.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
+    const stopped = new Promise((ok, no) => { rec.onstop = ok; rec.onerror = e => no(e.error || e); });
+    rec.start(1000);
+    if (a) score(a.master);
+    const ok = await run(true);
+    if (rec.state !== 'inactive') rec.stop();
+    await stopped;
+    if (!ok) say(document.hidden ? '화면을 벗어나서 멈췄어요. 다시 만들어 주세요.' : '취소했어요.');
+    else {
+      const mime = type.split(';')[0], ext = mime.endsWith('mp4') ? 'mp4' : 'webm';
+      file = new File(parts, `ranking-shorts.${ext}`, { type:mime });
+      $('saveRow').hidden = false;
+      say(`완성했어요. ${ext.toUpperCase()} · ${(file.size / 1048576).toFixed(1)}MB`);
+    }
+  } catch (e) { console.error(e); say('영상을 만들지 못했어요. 다른 앱을 닫고 다시 시도해 주세요.'); }
+  finally { stream?.getTracks().forEach(t => t.stop()); closeAudio(); lock(false); poster(); }
+};
+
+$('save').onclick = async () => {
+  if (!file) return;
+  if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files:[file] })) {
+    try { return await navigator.share({ files:[file] }); } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'), url = URL.createObjectURL(file);
+  a.href = url; a.download = file.name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+};
+function clearFile() { file = null; $('saveRow').hidden = true; }
+
+/* ---------- 입력 ---------- */
+const defaultTitle = () => `요즘 AI가 추천하는 ${S.data.name} TOP\u00a0${list().length}`;
+function changed() {
+  if (!S.titleEdited) $('title').value = defaultTitle();
+  clearFile(); say('');
+  $('post').textContent = `${$('title').value}\n${S.data.sample ? '샘플 데이터로 만든 영상입니다.' : sourceText()}\nAI가 추천한 순위이며 품질이나 판매 순위가 아닙니다.\n#젠랭크 #GenRank #쇼츠`;
+  poster();
+}
+$('themes').innerHTML = Object.entries(THEMES).map(([k, v]) =>
+  `<label><input type="radio" name="theme" value="${k}" ${k === S.theme ? 'checked' : ''}><span class="dot" style="background:${v.bg}"></span>${v.label}</label>`).join('');
+$('title').oninput = () => { S.titleEdited = !!$('title').value.trim(); clearFile(); if (S.titleEdited) changed(); };
+$('title').onblur = changed;
+$('end').oninput = changed; $('snd').onchange = changed;
+document.querySelectorAll('[name=n]').forEach(e => { e.onchange = changed; });
+document.querySelectorAll('[name=theme]').forEach(e => { e.onchange = () => { S.theme = e.value; changed(); }; });
+$('photo').onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) { S.photo = null; return changed(); }
+  const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = () => {
+    const k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+    c.width = img.naturalWidth * k; c.height = img.naturalHeight * k;
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); S.photo = c; URL.revokeObjectURL(url); changed();
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); say('이 사진은 열 수 없어요. JPG나 PNG로 골라 주세요.'); };
+  img.src = url;
+};
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('post').textContent); $('copy').textContent = '복사했어요'; }
+  catch { getSelection().selectAllChildren($('post')); $('copy').textContent = '글을 선택했어요. 복사를 눌러 주세요'; }
+  setTimeout(() => { $('copy').textContent = '글 복사'; }, 2500);
+};
+
+/* ---------- 데이터 ---------- */
+async function get(url) {
+  const r = await fetch(url), j = await r.json();
+  if (!r.ok) throw Object.assign(new Error(j.code), { code:j.code });
+  return j;
+}
+function fill(cats) { $('cat').replaceChildren(...cats.map(c => new Option(c.name, c.key))); }
+async function pick() {
+  const key = $('cat').value, id = ++loadId;
+  if (!key) return;
+  if (!S.live) { S.data = SAMPLES[key]; return changed(); }
+  $('make').disabled = $('play').disabled = true; say('순위를 불러오고 있어요.');
+  try {
+    const d = await get('/api/genrank?key=' + encodeURIComponent(key));
+    if (id !== loadId) return;
+    if (d.rankings.length < 3) { say('이 카테고리는 공개된 순위가 부족해요. 다른 카테고리를 골라 주세요.'); return; }
+    S.data = d; changed();
+  } catch (e) {
+    if (id !== loadId) return;
+    say(/RATE|QUOTA/.test(e.code) ? '지금은 요청이 많아요. 잠시 뒤 다시 골라 주세요.' : '순위를 불러오지 못했어요. 다시 골라 주세요.');
+    const old = S.cats.find(c => c.name === S.data.name);
+    if (old && [...$('cat').options].some(o => o.value === old.key)) $('cat').value = old.key;
+  } finally { if (id === loadId) $('make').disabled = $('play').disabled = !S.data.rankings.length; }
+}
+$('cat').onchange = pick;
+let wait;
+$('q').oninput = () => {
+  clearTimeout(wait);
+  wait = setTimeout(() => {
+    const q = $('q').value.trim(), hit = S.cats.filter(c => c.name.includes(q));
+    if (!hit.length) return say('찾는 카테고리가 없어요.');
+    fill(hit); pick();
+  }, 500);
+};
+(async () => {
+  fill(Object.entries(SAMPLES).map(([key, v]) => ({ key, name:v.name })));
+  changed();
+  try {
+    const { categories } = await get('/api/genrank');
+    if (!categories.length) throw new Error('empty');
+    S.cats = categories; S.live = true;
+    fill(categories); $('q').hidden = false;
+    $('mode').textContent = 'GenRank.com의 최신 AI 추천 순위로 만들어요.';
+    await pick();
+  } catch { $('mode').textContent = '지금은 샘플 데이터예요. API를 연결하면 실제 순위로 바뀌어요.'; }
+})();
+</script>
+</body>
+</html>
