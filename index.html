@@ -23,6 +23,7 @@ button{font:inherit;font-weight:700;min-height:48px;padding:0 16px;border-radius
 button.go{background:var(--go);border-color:var(--go);color:#fff;flex:1}
 button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:3px solid #2b6cb0;outline-offset:2px}
+.bar{align-items:center}.bar button{padding:0;width:48px;flex:none;display:grid;place-items:center}#seek{flex:1;min-width:0;min-height:44px;margin:0;accent-color:var(--go)}#time{font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .status{min-height:24px;margin:0;font-size:14px;text-align:center}
 form{display:grid;gap:18px;align-content:start}
 label,legend{display:block;font-weight:700;padding:0;margin-bottom:6px}
@@ -34,6 +35,8 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 .pick label{margin:0;font-weight:400;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:8px;background:#fff;cursor:pointer}
 .pick label:has(:checked){border-color:var(--ink);font-weight:700}
 .pick input{accent-color:var(--ink);margin:0}
+textarea{font:inherit;width:100%;min-height:96px;padding:8px 12px;border:1.5px solid var(--line);border-radius:8px;background:#fff;color:inherit;resize:vertical}#texts label{margin-top:14px}
+#facts label{font-weight:400;display:flex;gap:10px;align-items:flex-start;padding:12px;border:1.5px solid var(--line);border-radius:8px;background:#fff;margin-bottom:8px;cursor:pointer}#facts input{margin:5px 0 0;flex:none;accent-color:var(--ink)}#facts b{display:block}#facts span{font-size:14px;color:var(--soft)}
 .quick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.quick button{min-height:44px;padding:0 14px;font-weight:400;border-color:var(--line);background:#fff}
 .dot{width:18px;height:18px;border-radius:50%}
 .hint{font-size:14px;color:var(--soft);margin:6px 0 0}
@@ -52,11 +55,16 @@ footer a{color:inherit}
 
 <section class="stage" aria-label="영상 미리보기">
   <canvas id="cv" width="1080" height="1920" role="img" aria-label="순위 영상 미리보기"></canvas>
+  <div class="row bar">
+    <button type="button" id="play" aria-label="재생"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path id="playIcon" d="M7 4v16l13-8z"/></svg></button>
+    <input type="range" id="seek" min="0" max="100" step="1" value="0" aria-label="재생 위치">
+    <span id="time">0:00 / 0:00</span>
+  </div>
   <div class="row">
-    <button type="button" id="play">재생</button>
     <button type="button" id="make" class="go">영상 만들기</button>
   </div>
-  <div class="row" id="saveRow" hidden><button type="button" id="save" class="go">영상 저장</button></div>
+  <div class="row" id="saveRow" hidden><button type="button" id="share" hidden>공유</button><button type="button" id="save" class="go">휴대폰에 저장</button></div>
+  <p class="status" id="saved" role="status" hidden></p>
   <p class="status" id="status" role="status"></p>
 </section>
 
@@ -75,10 +83,35 @@ footer a{color:inherit}
   <fieldset id="count"><legend>순위 개수</legend><div class="pick">
     <label><input type="radio" name="n" value="3">TOP 3</label>
     <label><input type="radio" name="n" value="5" checked>TOP 5</label></div></fieldset>
+  <fieldset id="explain"><legend>순위 설명</legend>
+    <div class="pick"><label><input type="checkbox" id="more" checked>1위부터 차례로 설명 넣기</label></div>
+    <p class="hint" id="moreInfo">순위가 모두 나온 뒤 브랜드마다 4초씩 설명해요. 문구는 고칠 수 있어요.</p>
+    <div id="texts"></div></fieldset>
+  <fieldset id="secret" hidden><legend>숨은 사실</legend>
+    <p class="hint" style="margin:0 0 8px">AI별 답변 횟수를 비교해 찾았어요. 고른 사실이 투표 결과 뒤에 나와요.</p>
+    <div id="facts"></div></fieldset>
   <fieldset><legend>색</legend><div class="pick" id="themes"></div></fieldset>
   <div><label for="photo">배경 사진 (선택)</label><input type="file" id="photo" accept="image/*">
     <p class="hint">사진은 이 기기 안에서만 쓰이고 서버로 올라가지 않아요.</p></div>
-  <fieldset><legend>소리</legend><div class="pick"><label><input type="checkbox" id="snd" checked>비트와 효과음 넣기</label></div></fieldset>
+  <fieldset><legend>소리</legend><div class="pick">
+    <label><input type="radio" name="snd" value="beat" checked>신나는 비트</label>
+    <label><input type="radio" name="snd" value="count">개표 방송</label>
+    <label><input type="radio" name="snd" value="calm">잔잔하게</label>
+    <label><input type="radio" name="snd" value="fx">효과음만</label>
+    <label><input type="radio" name="snd" value="mine">내 음악</label>
+    <label><input type="radio" name="snd" value="off">소리 없음</label></div>
+    <p class="hint">고른 뒤 영상 아래 재생 버튼을 누르면 들어 볼 수 있어요.</p></fieldset>
+  <div id="mine" hidden>
+    <label for="song">음악 파일</label><input type="file" id="song" accept="audio/*,.mp3,.m4a,.wav">
+    <p class="hint" id="songInfo">사용 허락을 받은 음원만 넣어 주세요. 파일은 서버로 올라가지 않아요.</p>
+    <div id="songMore" hidden>
+      <label for="from" style="margin-top:14px">시작 지점 <span id="fromText">0:00</span></label>
+      <input type="range" id="from" min="0" max="0" step="1" value="0" style="width:100%;min-height:44px">
+      <label for="credit" style="margin-top:10px">음원 출처</label>
+      <input type="text" id="credit" maxlength="80" placeholder="곡 이름, 만든 사람, 받은 곳">
+      <p class="hint">적어 두면 올릴 때 쓸 글에 함께 들어가요.</p>
+    </div>
+  </div>
   <div><label>올릴 때 쓸 글</label><p id="post"></p><button type="button" id="copy">글 복사</button></div>
 </form>
 
@@ -97,25 +130,30 @@ const THEMES = {
 };
 // 샘플은 실제 브랜드가 아니며, 영상에도 샘플이라고 표시된다.
 const sample = (name, prev) => ({ name, week:null, sample:true,
-  rankings: prev.map((p, i) => ({ name:`${name} 브랜드 ${'ABCDE'[i]}`, rank:i + 1, prev:p })) });
+  rankings: prev.map((p, i) => ({ name:`${name} 브랜드 ${'ABCDE'[i]}`, rank:i + 1, prev:p,
+    info:{ text:'여기에 브랜드 소개가 들어가요. API를 연결하면 실제 설명으로 바뀌어요.', mentions:90 - i * 12, trials:192, question:{ text:`${name} 추천해 줘`, mentions:20 - i * 3, trials:24 }, others:[] } })) });
 const SAMPLES = { chicken:sample('치킨',[2,1,3,null,4]), shoes:sample('러닝화',[1,4,2,3,null]), coffee:sample('커피',[3,1,2,5,4]) };
 
 const splits = [[0,41],[1,33],[0,28],[2,25],[1,30],[0,19]]; // 샘플용 표
 const sampleAi = d => ({ name:d.name, until:null, sample:true,
-  ais: splits.map(([b, m], i) => ({ name:`샘플 AI ${i + 1}`, trials:48, mentions:m, picks:[d.rankings[b].name] })) });
+  ais: splits.map(([b, m], i) => ({ name:`샘플 AI ${i + 1}`, trials:48, mentions:m, picks:[d.rankings[b].name] })),
+  facts:[{ title:`샘플 AI 1이 유독 자주 말한 이름, ${d.rankings[0].name}`, bars:[{ label:'샘플 AI 1', n:41, of:48 }, { label:'나머지 AI', n:62, of:240 }], note:'샘플 숫자예요.' }] });
 const HOT = ['라면 및 간편식','커피','러닝화 및 러닝 장비','외식 프랜차이즈','K-드라마'];
 
 const S = { ai:null, live:false, cats:[], data:SAMPLES.chicken, theme:'navy', photo:null, busy:false, titleEdited:false };
-let raf = 0, stopRun = null, file = null, loadId = 0;
+let raf = 0, stopRun = null, file = null, loadId = 0, pos = 0, track = null;
 
 /* ---------- 시간표 ---------- */
-const INTRO = 2.6, STEP = 2.1, FIRST = 3.4, OUTRO = 3.4;
+const INTRO = 2.6, STEP = 2.1, FIRST = 3.4, OUTRO = 3.4, PAGE = 4.2, TALLY = 4.6, FACT = 4.8;
 const list = () => S.data.rankings.slice(0, +document.querySelector('[name=n]:checked').value);
+// 설명이 준비된 순위만 1위부터 차례로 보여 준다.
+const pages = () => $('more').checked ? list().filter(r => r.info) : [];
 const kind = () => document.querySelector('[name=kind]:checked').value;
 const battle = () => kind() === 'ai';
 const ais = () => S.ai ? S.ai.ais : [];
+const secrets = () => (S.ai?.facts || []).filter(f => !f.off);
 const ready = () => battle() ? ais().filter(decided).length > 1 : list().length > 0;
-const duration = () => battle() ? INTRO + ais().length * STEP + 4.6 : INTRO + (list().length - 1) * STEP + FIRST + OUTRO;
+const duration = () => battle() ? INTRO + ais().length * STEP + TALLY + secrets().length * FACT : INTRO + (list().length - 1) * STEP + FIRST + pages().length * PAGE + OUTRO;
 // 셋 이상이 동률이면 하나를 고르지 못한 것으로 보고 표에서 뺀다.
 const decided = a => a.picks.length < 3;
 // 브랜드별로 그 브랜드를 가장 많이 언급한 AI를 모은다.
@@ -181,6 +219,26 @@ function intro(c, t, label) {
   g.globalAlpha = 1;
 }
 
+function drawFact(c, f, last, u) {
+  const e = ease(u / .4), e2 = ease((u - .5) / .4);
+  g.globalAlpha = e; g.fillStyle = c.hot; g.font = `64px ${DISPLAY}`; g.fillText('숨은 사실', L, 380);
+  g.fillStyle = c.fg;
+  let y = Math.max(block(f.title, L, 510 + (1 - e) * 60, R - L, 104, 4), 800) + 30;
+  f.bars.forEach((b, i) => {
+    const grow = ease((u - .8 - i * .35) / .7), pct = Math.round(b.n / b.of * 100);
+    g.globalAlpha = e2; g.fillStyle = c.fg; g.font = `600 42px ${BODY}`; g.fillText(clip(b.label, R - L), L, y);
+    g.globalAlpha = .2 * e2; g.fillRect(L, y + 22, R - L, 52);
+    g.globalAlpha = e2; g.fillStyle = i ? c.fg : c.hot; g.fillRect(L, y + 22, (R - L) * b.n / b.of * grow, 52);
+    g.fillStyle = c.fg; g.font = `48px ${DISPLAY}`;
+    g.fillText(`${b.of}${b.unit || '개'} 중 ${b.n}${b.unit || '개'} (${pct}%)`, L, y + 132);
+    y += 222;
+  });
+  g.globalAlpha = e2; g.font = `600 34px ${BODY}`;
+  wrap(f.note, R - L).slice(0, 2).forEach((l, i) => g.fillText(l, L, y - 6 + i * 46));
+  if (last) { g.font = `52px ${DISPLAY}`; g.fillStyle = c.hot; g.fillText(clip($('end').value.trim() || '여러분의 1위는?', R - L), L, Math.max(1440, y + 110)); }
+  g.globalAlpha = 1;
+}
+
 function drawBattle(t) {
   const c = THEMES[S.theme], list = ais(), n = list.length;
   backdrop(c);
@@ -222,6 +280,9 @@ function drawBattle(t) {
     return;
   }
 
+  const shownFacts = secrets(), fi = Math.floor((t - end - TALLY) / FACT);
+  if (fi >= 0 && shownFacts[fi]) return drawFact(c, shownFacts[fi], fi === shownFacts.length - 1, t - end - TALLY - fi * FACT);
+
   const u = t - end, all = camps(n), e = ease(u / .35), voters = list.filter(decided).length, same = all.length === 1;
   g.globalAlpha = e; g.fillStyle = c.hot;
   let y = block(same ? (voters === n ? '의견이 모두 같았어요' : '고른 AI는 모두 같았어요') : `의견이 ${all.length}갈래로 갈렸어요`, L, 400, R - L, 124, 2);
@@ -242,8 +303,55 @@ function drawBattle(t) {
   g.globalAlpha = 1; g.fillStyle = c.fg;
   if (voters < n) { g.font = `600 36px ${BODY}`; g.fillText(`동률이라 하나로 못 정한 AI ${n - voters}곳`, L, 1335); }
   g.font = `44px ${DISPLAY}`;
-  g.fillText(clip($('end').value.trim() || '여러분의 1위는?', R - L), L, 1400);
+  if (!shownFacts.length) g.fillText(clip($('end').value.trim() || '여러분의 1위는?', R - L), L, 1400);
   g.font = `600 34px ${BODY}`; g.fillText('AI 답변에 나온 횟수이며 품질 평가가 아니에요.', L, 1460);
+}
+
+// 긴 소개는 문장 단위로 줄이고, 첫 문장부터 길면 낱말에서 끊는다.
+function brief(text, max = 110) {
+  const parts = text.replace(/\s+/g, ' ').trim().replace(/([.!?]) /g, '$1\n').split('\n');
+  let out = parts[0];
+  for (const p of parts.slice(1)) { if ((out + ' ' + p).length > max) break; out += ' ' + p; }
+  return out.length <= max + 30 ? out : out.slice(0, max).replace(/\s+\S*$/, '') + '…';
+}
+function drawPage(c, all, k, u) {
+  const r = all[k], f = r.info, e = ease(u / .35), e2 = ease((u - .25) / .4), e3 = ease((u - .6) / .4);
+  // 몇 번째 설명인지 보여 주는 칸
+  const w = (R - L + 12) / all.length;
+  all.forEach((_, i) => {
+    g.fillStyle = c.fg; g.globalAlpha = .28; g.fillRect(L + i * w, 240, w - 12, 8);
+    g.globalAlpha = 1; if (i <= k) g.fillRect(L + i * w, 240, (w - 12) * (i < k ? 1 : Math.min(1, u / PAGE)), 8);
+  });
+  g.globalAlpha = e; g.fillStyle = c.hot;
+  g.font = `200px ${DISPLAY}`; g.fillText(r.rank, L - 6, 470);
+  const rw = g.measureText(r.rank).width; g.font = `72px ${DISPLAY}`; g.fillText('위', L + rw + 8, 470);
+  g.fillStyle = c.fg;
+  let y;
+  if (fit(r.name, R - L, 108, DISPLAY, 72) > 72) { g.fillText(r.name, L + (1 - e) * -60, 600); y = 600; }
+  else y = block(r.name, L + (1 - e) * -60, 580, R - L, 72, 2, 1.1) - 72;
+
+  g.globalAlpha = e2; y += 100;
+  const text = (f.edited ?? brief(f.text)).trim();
+  if (text) {
+    let size = 62, rows;
+    do { size -= 2; g.font = `600 ${size}px ${BODY}`; rows = wrap(text, R - L); } while (y + rows.length * size * 1.42 > 1130 && size > 34);
+    rows.forEach((l, i) => g.fillText(l, L, y + i * size * 1.42));
+    y += rows.length * size * 1.42;
+  }
+
+  // 근거: 언급 횟수와 가장 많이 추천된 질문
+  g.globalAlpha = e3; y = Math.max(y + 40, text ? 1080 : 800);
+  const fact = (label, value) => {
+    g.fillStyle = c.hot; g.font = `600 34px ${BODY}`; g.fillText(label, L, y);
+    g.fillStyle = c.fg; g.font = `48px ${DISPLAY}`;
+    const rows = wrap(value, R - L).slice(0, 2);
+    rows.forEach((l, i) => g.fillText(i === 1 ? clip(l, R - L) : l, L, y + 60 + i * 56));
+    y += 60 + rows.length * 56 + 26;
+  };
+  if (f.trials) fact('최근 4주, 이 이름이 오른 질문들', `AI 답변 ${f.trials}개 중 ${f.mentions}개에 등장`);
+  if (f.question) fact('가장 많이 추천된 질문', `“${f.question.text}”`);
+  else if (f.others.length) fact('함께 자주 나온 이름', f.others.join(', '));
+  g.globalAlpha = 1;
 }
 
 function draw(t) {
@@ -289,7 +397,10 @@ function draw(t) {
     return;
   }
 
-  const u = t - ranksEnd;
+  const all = pages(), k = Math.floor((t - ranksEnd) / PAGE);
+  if (k < all.length) return drawPage(c, all, k, t - ranksEnd - k * PAGE);
+
+  const u = t - ranksEnd - all.length * PAGE;
   g.fillStyle = c.hot;
   let y = block($('end').value.trim() || '여러분의 1위는?', L, 480, R - L, 112, 2);
   y = Math.max(y, 640) + 40;
@@ -305,43 +416,106 @@ function draw(t) {
   g.fillText('품질이나 판매 순위가 아니에요.', L, 1442);
 }
 
-/* ---------- 소리: 외부 음원 없이 직접 합성 ---------- */
-let ac = null;
+/* ---------- 소리: 내 음악을 고르지 않으면 모두 직접 합성 ---------- */
+let ac = null, song = null;
+const sound = () => document.querySelector('[name=snd]:checked').value;
 function score(out) {
-  const t0 = ac.currentTime + .05, end = t0 + duration(), n = battle() ? ais().length : list().length;
-  const tone = (at, f0, f1, len, vol, type) => {
+  const style = sound(), total = duration(), t0 = 0, end = t0 + total;
+  const n = battle() ? ais().length : list().length, beat = STEP / 4;
+  const finale = t0 + INTRO + (battle() ? n : n - 1) * STEP;
+  const tone = (at, f0, f1, len, vol, type, attack = 0) => {
     const o = ac.createOscillator(), a = ac.createGain();
     o.type = type; o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f1, at + len);
-    a.gain.setValueAtTime(vol, at); a.gain.exponentialRampToValueAtTime(.001, at + len);
+    if (attack) { a.gain.setValueAtTime(.001, at); a.gain.exponentialRampToValueAtTime(vol, at + attack); }
+    else a.gain.setValueAtTime(vol, at);
+    a.gain.exponentialRampToValueAtTime(.001, at + len);
     o.connect(a).connect(out); o.start(at); o.stop(at + len);
   };
-  const beat = STEP / 4;
-  for (let k = 0, at = t0; at < end - .3; k++, at = t0 + k * beat) {
+  const noise = ac.createBuffer(1, ac.sampleRate * .2, ac.sampleRate), nd = noise.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  const hit = (at, len, vol, freq) => {
+    const b = ac.createBufferSource(), f = ac.createBiquadFilter(), a = ac.createGain();
+    b.buffer = noise; f.type = 'bandpass'; f.frequency.value = freq;
+    a.gain.setValueAtTime(vol, at); a.gain.exponentialRampToValueAtTime(.001, at + len);
+    b.connect(f).connect(a).connect(out); b.start(at); b.stop(at + len);
+  };
+  const steps = (len, fn) => { for (let k = 0, at = t0; at < end - .3; k++, at = t0 + k * len) fn(k, at); };
+
+  if (style === 'beat') steps(beat, (k, at) => {
     tone(at, 150, 45, .22, .5, 'sine');
     tone(at + beat / 2, 5200, 3800, .04, .05, 'square');
     const bass = [110, 110, 130.8, 98][Math.floor(k / 4) % 4];
     tone(at + beat / 2, bass, bass * .99, .2, .16, 'triangle');
+  });
+  if (style === 'count') {
+    // 초침, 낮게 반복되는 현, 발표 직전의 북소리
+    steps(beat / 2, (k, at) => {
+      const f = [110, 110, 130.8, 110, 146.8, 110, 130.8, 123.5][k % 8];
+      if (at < finale || at > finale + 2.6) tone(at, f, f, beat * .45, .11, 'sawtooth');
+      if (k % 2 === 0) hit(at, .035, .5, 3200);
+    });
+    for (let k = 0; k < n; k++) tone(t0 + INTRO + k * STEP, 90, 42, .7, .6, 'sine');
+    for (let at = finale - 1.2, k = 0; at < finale; at += .055, k++) hit(at, .09, .15 + k * .035, 240);
+    [220, 277.2, 329.6].forEach(f => tone(finale, f, f, Math.min(3, end - finale - .1), .13, 'sawtooth', .04));
   }
+  if (style === 'calm') {
+    const chords = [[261.6, 329.6, 392], [220, 261.6, 329.6], [174.6, 220, 261.6], [196, 246.9, 293.7]];
+    steps(STEP, (k, at) => chords[k % 4].forEach(f => tone(at, f, f, STEP * 1.15, .09, 'sine', .5)));
+    steps(beat, (k, at) => { const f = chords[Math.floor(k / 4) % 4][[0, 1, 2, 1][k % 4]] * 2; tone(at, f, f, .7, .09, 'triangle', .02); });
+  }
+  if (style === 'mine') {
+    const b = ac.createBufferSource(), a = ac.createGain();
+    b.buffer = song; b.loop = song.duration - +$('from').value < total; a.gain.setValueAtTime(.85, t0);
+    a.gain.setValueAtTime(.85, end - 1.6); a.gain.linearRampToValueAtTime(.001, end - .05);
+    b.connect(a).connect(out); b.start(t0, +$('from').value); b.stop(end);
+  }
+
+  const soft = style === 'mine' ? .5 : 1;
   for (let k = 0; k < n; k++) {
-    const at = t0 + INTRO + k * STEP;
-    if (k < n - 1 || battle()) tone(at, 440 + k * 60, 880 + k * 80, .18, .2, 'triangle');
-    else [523.3, 659.3, 784, 1046.5].forEach((f, j) => tone(at + j * .08, f, f, .7, .18, 'triangle'));
+    if (k < n - 1 || battle()) tone(t0 + INTRO + k * STEP, 440 + k * 60, 880 + k * 80, .18, .2 * soft, 'triangle');
   }
-  if (battle()) [523.3, 659.3, 784, 1046.5].forEach((f, j) => tone(t0 + INTRO + n * STEP + j * .08, f, f, .7, .18, 'triangle'));
+  if (battle()) secrets().forEach((_, k) => tone(finale + TALLY + k * FACT, 392, 784, .3, .16 * soft, 'triangle'));
+  else pages().forEach((_, k) => tone(finale + FIRST + k * PAGE, 587.3, 784, .22, .14 * soft, 'triangle'));
+  [523.3, 659.3, 784, 1046.5].forEach((f, j) => tone(finale + j * .08, f, f, .7, .18 * soft, 'triangle'));
 }
 
 /* ---------- 재생과 녹화 ---------- */
 const say = m => { $('status').textContent = m; };
+const clock = v => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`;
 async function fonts() {
-  const text = '0123456789위AI에게 물었더니여러분의1위는?…' + $('title').value + $('end').value + list().map(x => x.name).join('') + '곳의견이갈래로렸어요모두같았표외·하나못정했고른는' + ais().map(a => a.name + a.picks.join('')).join('');
+  const text = '0123456789위AI에게 물었더니여러분의1위는?…곳의견이갈래로렸어요모두같았표외·하나못정했고른는' + $('title').value + $('end').value
+    + list().map(x => x.name).join('') + ais().map(a => a.name + a.picks.join('')).join('') + '최근개중에등장답변“”,' + '숨은사실%()번' + secrets().map(f => f.title).join('') + pages().map(r => (r.info.question?.text || '') + r.info.others.join('')).join('');
   try { await Promise.race([document.fonts.load('80px "Black Han Sans"', text), new Promise(r => setTimeout(r, 4000))]); } catch {}
 }
-async function poster() { if (S.busy) return; draw(1.5); await fonts(); if (!S.busy) draw(1.5); }
+function showTime() {
+  const total = ready() ? duration() : 0;
+  $('seek').max = Math.round(total * 100); $('seek').value = Math.round(pos * 100);
+  $('time').textContent = `${clock(pos >= total ? Math.round(total) : pos)} / ${clock(Math.round(total))}`;
+}
+// 멈춰 있을 때의 화면: 처음이면 제목, 아니면 멈춘 장면
+function still() { draw(pos ? Math.min(pos, duration() - .01) : 1.5); showTime(); }
+async function poster() { if (S.busy || stopRun) return; still(); await fonts(); if (!S.busy && !stopRun) still(); }
 
-// 끝까지 재생되면 true, 중단되면 false
+// 소리는 미리 한 번에 만들어 두어 어느 지점에서든 이어서 재생할 수 있다.
+async function renderAudio() {
+  if (sound() === 'off') return null;
+  if (track) return track;
+  ac = new OfflineAudioContext(2, Math.ceil(duration() * 48000), 48000);
+  const gain = ac.createGain(), soft = ac.createDynamicsCompressor(); // 소리가 겹쳐도 깨지지 않게
+  gain.gain.value = .7; gain.connect(soft); soft.connect(ac.destination);
+  score(gain);
+  return track = await ac.startRendering();
+}
+function source(ctx, buffer, dest) {
+  const src = ctx.createBufferSource(); src.buffer = buffer;
+  src.connect(ctx.destination); if (dest) src.connect(dest);
+  return src;
+}
+
+// pos부터 끝까지 재생되면 true, 중단되면 false
 function run(record) {
   return new Promise(resolve => {
-    const total = duration(), t0 = performance.now() + (record ? 0 : 50);
+    const total = duration(), t0 = performance.now() - pos * 1000;
     let done = false;
     const finish = ok => {
       if (done) return; done = true;
@@ -352,94 +526,192 @@ function run(record) {
     document.addEventListener('visibilitychange', hide);
     stopRun = () => finish(false);
     const tick = now => {
-      const t = Math.max(0, (now - t0) / 1000);
-      draw(Math.min(t, total - .01));
-      if (record) say(`영상 만드는 중 ${Math.min(99, Math.floor(t / total * 100))}% · 이 화면을 켜 두세요`);
-      t >= total ? finish(true) : raf = requestAnimationFrame(tick);
+      pos = Math.min(total, Math.max(0, (now - t0) / 1000));
+      draw(Math.min(pos, total - .01)); showTime();
+      if (record) say(`영상 만드는 중 ${Math.min(99, Math.floor(pos / total * 100))}% · 이 화면을 켜 두세요`);
+      pos >= total ? finish(true) : raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
   });
 }
-function lock(on, recording) {
-  S.busy = on;
-  document.querySelectorAll('#f input,#f select,#quick button').forEach(e => { e.disabled = on; });
-  $('make').disabled = on; $('play').textContent = on ? (recording ? '취소' : '멈춤') : '재생';
+const context = () => new (window.AudioContext || window.webkitAudioContext)();
+function icon(on) {
+  $('playIcon').setAttribute('d', on ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4v16l13-8z');
+  $('play').setAttribute('aria-label', on ? '일시정지' : '재생');
 }
-async function audio(record) {
-  if (!$('snd').checked) return null;
-  ac = new (window.AudioContext || window.webkitAudioContext)();
-  await ac.resume();
-  const master = ac.createGain(); master.gain.value = .7; master.connect(ac.destination);
-  let dest = null;
-  if (record) { dest = ac.createMediaStreamDestination(); master.connect(dest); }
-  return { master, dest };
-}
-const closeAudio = () => { if (ac) { ac.close(); ac = null; } };
 
-$('play').onclick = async () => {
-  if (S.busy) { stopRun?.(); return; }
-  if (!ready()) return;
-  lock(true, false); say('');
-  try { const a = await audio(false); await fonts(); if (a) score(a.master); await run(false); }
-  finally { closeAudio(); lock(false); poster(); }
+let turn = 0; // 재생 준비 중에 멈추거나 다시 누른 경우를 구분한다.
+function pause() { turn++; stopRun?.(); icon(false); }
+async function play() {
+  const id = ++turn, ctx = sound() === 'off' ? null : context();
+  icon(true); say('');
+  try {
+    await ctx?.resume();
+    await fonts();
+    const buffer = await renderAudio();
+    if (id !== turn) return;
+    if (pos >= duration()) pos = 0;
+    if (buffer) source(ctx, buffer).start(0, pos);
+    const ended = await run(false);
+    if (ended && id === turn) { icon(false); showTime(); }
+  } finally { ctx?.close(); }
+}
+$('play').onclick = () => {
+  if (S.busy) return;
+  if ($('play').getAttribute('aria-label') === '일시정지') return pause();
+  if (!ready() || noSong()) return;
+  play();
 };
+let resume = false;
+$('seek').oninput = () => {
+  if (S.busy || !ready()) return showTime();
+  if (stopRun) { resume = true; pause(); }
+  pos = $('seek').value / 100; still();
+};
+$('seek').onchange = () => { if (resume) { resume = false; if (pos < duration()) play(); } };
 
+// 녹화된 파일에는 전체 길이가 비어 있어 플레이어의 시간이 틀리게 나온다.
+// 화질을 건드리지 않고 다시 담아 길이와 탐색 정보를 채운다.
+const MUX = 'https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/dist/bundles/mediabunny.min.mjs';
+async function tidy(blob, mp4) {
+  const m = await import(MUX);
+  const output = new m.Output({ format: mp4 ? new m.Mp4OutputFormat({ fastStart:'in-memory' }) : new m.WebMOutputFormat(), target:new m.BufferTarget() });
+  const job = await m.Conversion.init({ input:new m.Input({ source:new m.BlobSource(blob), formats:m.ALL_FORMATS }), output });
+  if (job.discardedTracks.length) throw new Error('track lost');
+  await job.execute();
+  return output.target.buffer;
+}
+
+function lock(on) {
+  S.busy = on;
+  document.querySelectorAll('#f input,#f select,#f textarea,#quick button,#play,#seek').forEach(e => { e.disabled = on; });
+  $('make').textContent = on ? '취소' : '영상 만들기';
+}
 $('make').onclick = async () => {
-  if (S.busy || !ready()) return;
+  if (S.busy) { stopRun?.(); return; }
+  if (!ready() || noSong()) return;
   if (!window.MediaRecorder || !cv.captureStream) return say('이 브라우저는 영상 저장을 지원하지 않아요. 최신 크롬이나 사파리에서 열어 주세요.');
   const type = ['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(m => MediaRecorder.isTypeSupported(m));
   if (!type) return say('이 브라우저는 영상 저장을 지원하지 않아요.');
-  lock(true, true); clearFile(); say('준비하고 있어요.');
+  const ctx = sound() === 'off' ? null : context();
+  clearFile(); lock(true); say('준비하고 있어요.');
   let stream;
   try {
-    const a = await audio(true); await fonts(); draw(0);
+    await ctx?.resume();
+    await fonts(); draw(0);
+    const buffer = await renderAudio(), dest = buffer && ctx.createMediaStreamDestination();
     stream = cv.captureStream(30);
-    if (a) a.dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+    if (dest) dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
     const rec = new MediaRecorder(stream, { mimeType:type, videoBitsPerSecond:8e6, audioBitsPerSecond:128e3 }), parts = [];
     rec.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
     const stopped = new Promise((ok, no) => { rec.onstop = ok; rec.onerror = e => no(e.error || e); });
     rec.start(1000);
-    if (a) score(a.master);
+    if (buffer) source(ctx, buffer, dest).start();
     const ok = await run(true);
     if (rec.state !== 'inactive') rec.stop();
     await stopped;
     if (!ok) say(document.hidden ? '화면을 벗어나서 멈췄어요. 다시 만들어 주세요.' : '취소했어요.');
     else {
-      const mime = type.split(';')[0], ext = mime.endsWith('mp4') ? 'mp4' : 'webm';
-      file = new File(parts, `ranking-shorts.${ext}`, { type:mime });
+      say('재생 시간을 맞추고 있어요.');
+      const mime = type.split(';')[0], ext = mime.endsWith('mp4') ? 'mp4' : 'webm', raw = new Blob(parts, { type:mime });
+      let data = raw, exact = true;
+      try { data = await Promise.race([tidy(raw, ext === 'mp4'), new Promise((_, no) => setTimeout(no, 30000, new Error('timeout')))]); }
+      catch (e) { console.error(e); exact = false; }
+      file = new File([data], `ranking-shorts-${Date.now()}.${ext}`, { type:mime });
       $('saveRow').hidden = false;
-      say(`완성했어요. ${ext.toUpperCase()} · ${(file.size / 1048576).toFixed(1)}MB`);
+      $('share').hidden = !(PHONE && navigator.canShare?.({ files:[file] }));
+      say(`완성했어요. ${clock(Math.round(duration()))} · ${ext.toUpperCase()} · ${(file.size / 1048576).toFixed(1)}MB${exact ? '' : ' (플레이어의 시간 표시가 틀릴 수 있어요)'}`);
     }
   } catch (e) { console.error(e); say('영상을 만들지 못했어요. 다른 앱을 닫고 다시 시도해 주세요.'); }
-  finally { stream?.getTracks().forEach(t => t.stop()); closeAudio(); lock(false); poster(); }
+  finally { stream?.getTracks().forEach(t => t.stop()); ctx?.close(); pos = 0; lock(false); poster(); }
 };
 
-$('save').onclick = async () => {
+// 아이폰은 공유 창의 '비디오 저장'으로 사진 앱에 넣고, 나머지는 바로 내려받는다.
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const PHONE = IOS || /Android/.test(navigator.userAgent);
+if (!PHONE) $('save').textContent = '영상 저장';
+const note = m => { $('saved').textContent = m; $('saved').hidden = !m; };
+async function share() {
+  try { await navigator.share({ files:[file] }); }
+  catch (e) { if (e.name !== 'AbortError') note('공유하지 못했어요. 저장을 눌러 주세요.'); }
+}
+$('share').onclick = () => { if (file) share(); };
+$('save').onclick = () => {
   if (!file) return;
-  if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files:[file] })) {
-    try { return await navigator.share({ files:[file] }); } catch (e) { if (e.name === 'AbortError') return; }
-  }
+  if (IOS && navigator.canShare?.({ files:[file] })) { note("공유 창에서 '비디오 저장'을 누르세요."); return share(); }
   const a = document.createElement('a'), url = URL.createObjectURL(file);
   a.href = url; a.download = file.name; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
+  note(PHONE ? "다운로드를 시작했어요. 갤러리나 '내 파일'의 다운로드 폴더에서 확인하세요." : '다운로드 폴더에 저장했어요.');
 };
-function clearFile() { file = null; $('saveRow').hidden = true; }
+function clearFile() { pause(); pos = 0; track = null; file = null; $('saveRow').hidden = true; note(''); }
 
 /* ---------- 입력 ---------- */
 const defaultTitle = () => battle() ? `${S.data.name} 추천, AI마다 다를까?` : `요즘 AI가 추천하는 ${S.data.name} TOP\u00a0${list().length}`;
 function changed() {
   if (!S.titleEdited) $('title').value = defaultTitle();
-  clearFile(); say(''); $('count').hidden = battle();
-  $('post').textContent = `${$('title').value}\n${S.data.sample ? '샘플 데이터로 만든 영상입니다.' : sourceText()}\n${battle() ? '최근 4주 AI 답변에 나온 횟수이며 품질이나 판매 순위가 아닙니다.' : 'AI가 추천한 순위이며 품질이나 판매 순위가 아닙니다.'}\n#젠랭크 #GenRank #쇼츠`;
+  clearFile(); say(''); $('count').hidden = $('explain').hidden = battle(); $('secret').hidden = !battle() || !S.ai?.facts?.length;
+  $('post').textContent = `${$('title').value}\n${S.data.sample ? '샘플 데이터로 만든 영상입니다.' : sourceText()}\n${battle() ? '최근 4주 AI 답변에 나온 횟수이며 품질이나 판매 순위가 아닙니다.' : 'AI가 추천한 순위이며 품질이나 판매 순위가 아닙니다.'}${sound() === 'mine' && $('credit').value.trim() ? `\n음악: ${$('credit').value.trim()}` : ''}\n#젠랭크 #GenRank #쇼츠`;
   poster();
 }
+// 찾아낸 사실과 근거. 투표 뒤에 보여 줄 것을 고른다.
+function factList() {
+  $('facts').replaceChildren(...(S.ai?.facts || []).map((f, i) => {
+    if (f.off === undefined) f.off = i > 1;
+    const l = document.createElement('label'), x = document.createElement('input'), d = document.createElement('div');
+    x.type = 'checkbox'; x.checked = !f.off; x.onchange = () => { f.off = !x.checked; changed(); };
+    const b = document.createElement('b'), p = document.createElement('span');
+    b.textContent = f.title; p.textContent = f.bars.map(v => `${v.label}: ${v.of}${v.unit || '개'} 중 ${v.n}${v.unit || '개'}`).join(' / ');
+    d.append(b, p); l.append(x, d); return l;
+  }));
+  if (S.live && S.key && S.ai) {
+    const a = document.createElement('a'); a.href = `https://www.genrank.com/ko-kr/c/${S.key}`; a.target = '_blank'; a.rel = 'noopener';
+    a.textContent = 'GenRank.com에서 원본 보기'; a.style.color = 'inherit'; $('facts').append(a);
+  }
+}
+// 설명 문구를 고치는 칸
+function texts() {
+  factList();
+  $('texts').replaceChildren(...pages().map(r => {
+    const box = document.createElement('div'), l = document.createElement('label'), a = document.createElement('textarea');
+    a.id = `text${r.rank}`; l.htmlFor = a.id; l.textContent = `${r.rank}위 ${r.name}`; a.maxLength = 160;
+    a.value = r.info.edited ?? brief(r.info.text); a.placeholder = '등록된 소개가 없어요. 직접 적어도 돼요.';
+    a.oninput = () => { r.info.edited = a.value; changed(); };
+    box.append(l, a); return box;
+  }));
+}
+async function loadInfo(d) {
+  const miss = d.rankings.filter(r => !r.info && r.id);
+  await Promise.all(miss.map(async r => { try { r.info = await get(`/api/genrank?brand=${r.id}`); } catch (e) { console.error(e); } }));
+  const bad = d.rankings.filter(r => !r.info).length;
+  $('moreInfo').textContent = bad ? `설명을 불러오지 못한 브랜드가 ${bad}곳 있어서 영상에서 빠져요. 잠시 뒤 카테고리를 다시 골라 주세요.`
+    : '순위가 모두 나온 뒤 브랜드마다 4초씩 설명해요. 문구는 고칠 수 있어요.';
+}
+$('more').onchange = () => { if (S.live && $('more').checked) pick(); else { texts(); changed(); } };
 $('themes').innerHTML = Object.entries(THEMES).map(([k, v]) =>
   `<label><input type="radio" name="theme" value="${k}" ${k === S.theme ? 'checked' : ''}><span class="dot" style="background:${v.bg}"></span>${v.label}</label>`).join('');
 $('title').oninput = () => { S.titleEdited = !!$('title').value.trim(); clearFile(); if (S.titleEdited) changed(); };
 $('title').onblur = changed;
-$('end').oninput = changed; $('snd').onchange = changed;
+$('end').oninput = changed; 
+const noSong = () => sound() === 'mine' && !song && (say('음악 파일을 먼저 골라 주세요.'), true);
+document.querySelectorAll('[name=snd]').forEach(e => { e.onchange = () => { $('mine').hidden = sound() !== 'mine'; changed(); }; });
+$('credit').oninput = changed;
+$('from').oninput = () => { $('fromText').textContent = clock(+$('from').value); clearFile(); say(''); poster(); };
+$('song').onchange = async e => {
+  const f = e.target.files[0]; song = null; $('songMore').hidden = true; changed();
+  if (!f) return;
+  if (f.size > 30 * 1048576) { $('songInfo').textContent = '30MB보다 작은 파일을 골라 주세요.'; return; }
+  $('songInfo').textContent = '음악을 읽고 있어요.';
+  try {
+    const buf = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await f.arrayBuffer());
+    if (e.target.files[0] !== f) return;
+    song = buf; $('from').max = Math.max(0, Math.floor(buf.duration - 5)); $('from').value = 0; $('fromText').textContent = '0:00';
+    $('songInfo').textContent = `준비됐어요. 전체 길이 ${clock(buf.duration)}`; $('songMore').hidden = false;
+  } catch { $('songInfo').textContent = '이 파일은 읽을 수 없어요. MP3 파일로 골라 주세요.'; }
+};
+
 document.querySelectorAll('[name=kind]').forEach(e => { e.onchange = () => { S.titleEdited = false; pick(); }; });
-document.querySelectorAll('[name=n]').forEach(e => { e.onchange = changed; });
+document.querySelectorAll('[name=n]').forEach(e => { e.onchange = () => { texts(); changed(); }; });
 document.querySelectorAll('[name=theme]').forEach(e => { e.onchange = () => { S.theme = e.value; changed(); }; });
 $('photo').onchange = async e => {
   const f = e.target.files[0];
@@ -469,15 +741,19 @@ function fill(cats) { $('cat').replaceChildren(...cats.map(c => new Option(c.nam
 async function pick() {
   const key = $('cat').value, id = ++loadId, ai = battle();
   if (!key) return;
-  if (!S.live) { S.data = SAMPLES[key]; S.ai = sampleAi(S.data); S.key = key; return changed(); }
-  $('make').disabled = $('play').disabled = true; say('AI 추천 데이터를 불러오고 있어요.');
+  if (!S.live) { S.data = SAMPLES[key]; S.ai = sampleAi(S.data); S.key = key; texts(); return changed(); }
+  pause(); $('make').disabled = $('play').disabled = true; say('AI 추천 데이터를 불러오고 있어요.');
   try {
     const d = await get(`/api/genrank?key=${encodeURIComponent(key)}${ai ? '&view=ai' : ''}`);
     if (id !== loadId) return;
     if (ai ? d.ais.filter(decided).length < 2 : d.rankings.length < 3) throw { few:true };
+    if (!ai && $('more').checked) {
+      say('순위 설명을 불러오고 있어요.'); await loadInfo(d);
+      if (id !== loadId) return;
+    }
     if (ai) { S.ai = d; S.data = { name:d.name, week:null, rankings:[] }; }
     else { S.data = d; S.ai = null; }
-    S.key = key; S.shown = kind(); changed();
+    S.key = key; S.shown = kind(); texts(); changed();
   } catch (e) {
     if (id !== loadId) return;
     // 화면에 남아 있는 데이터에 맞춰 선택을 되돌린다.
@@ -500,7 +776,7 @@ $('q').oninput = () => {
 };
 (async () => {
   fill(Object.entries(SAMPLES).map(([key, v]) => ({ key, name:v.name })));
-  S.ai = sampleAi(S.data); changed();
+  S.ai = sampleAi(S.data); texts(); changed();
   try {
     const { categories } = await get('/api/genrank');
     if (!categories.length) throw new Error('empty');
