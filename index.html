@@ -43,6 +43,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-deco
 dialog{max-width:680px;width:calc(100% - 24px);max-height:86vh;border:0;border-radius:12px;padding:20px;color:var(--ink);background:#fff}dialog::backdrop{background:#0008}
 dialog h2{margin:0 0 8px;font-size:20px}dialog li{margin:12px 0;font-size:14px}dialog ol{padding-left:20px}dialog pre{white-space:pre-wrap;font-size:12px;line-height:1.5;background:var(--paper);padding:10px;border-radius:8px;max-height:180px;overflow:auto}
 .notice{margin:10px 0 0;padding:10px 12px;border-radius:8px;background:#fff3cf;font-weight:700;font-size:15px}
+#found{margin-top:8px}#result ol span{flex:none}
 .quick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.quick button{min-height:44px;padding:0 14px;font-weight:400;border-color:var(--line);background:#fff}
 .dot{width:18px;height:18px;border-radius:50%}
 .hint{font-size:14px;color:var(--soft);margin:6px 0 0}
@@ -78,14 +79,17 @@ footer a{color:inherit}
   <div>
     <label for="cat">카테고리</label>
     <div class="quick" id="quick" hidden></div>
-    <input type="search" id="q" placeholder="이름으로 찾기" aria-label="카테고리 이름으로 찾기" hidden>
+    <input type="search" id="q" placeholder="주제 찾기 (예: 김치, 항공)" aria-label="주제 찾기" autocomplete="off" hidden>
+    <p class="hint" id="foundInfo" role="status" hidden></p>
+    <div class="quick" id="found" hidden></div>
     <select id="cat"></select>
     <button type="button" id="check" class="go" style="width:100%;margin-top:10px">순위 및 AI 선택 결과 확인</button>
     <p class="hint" id="checkInfo" role="status"></p>
     <div id="result"></div>
   </div>
   <div><label for="title">첫 화면 제목</label><input type="text" id="title" maxlength="40"></div>
-  <div><label for="end">마지막 한마디</label><input type="text" id="end" maxlength="30" value="여러분의 1위는 어디예요?"></div>
+  <div><label for="end">마지막 한마디</label><input type="text" id="end" maxlength="60" value="AI가 추천한 순위예요. 품질이나 판매 순위가 아니에요.">
+    <p class="hint">목소리로 읽지 않고, 타자 소리와 함께 한 글자씩 나타나요.</p></div>
   <fieldset><legend>영상에 넣을 내용</legend>
     <div class="pick">
       <label><input type="checkbox" id="more" checked>순위 정보</label></div>
@@ -349,6 +353,8 @@ const list = () => S.data.rankings.slice(0, TOP);
 const ais = () => S.ai ? S.ai.ais : [];
 const ready = () => S.loaded && list().length > 0;
 const pages = () => $('more').checked ? list().filter(r => r.info) : [];
+const TYPE_AT = 1.1, TYPE_STEP = .085;
+const endText = () => $('end').value.trim() || $('end').defaultValue;
 let line = null; // 계산해 둔 장면표. 설정이 바뀌면 비운다.
 function scenes() {
   if (line) return line;
@@ -357,9 +363,9 @@ function scenes() {
   add('intro', 2.6, `${$('title').value.trim() || defaultTitle()}.`);
   for (let i = n - 1; i >= 0; i--) add('rank', i > 4 ? 1.6 : i ? 2.1 : 3.4, i ? `${items[i].rank}위, ${items[i].name}.` : `${items[i].rank}위는, ${items[i].name}!`, { i });
   all.forEach((r, k) => add('page', 4.2, `${r.rank}위 ${r.name}. ${pageText(r)}`, { k }));
-  add('outro', 3.4, $('end').value.trim() || '여러분의 1위는?');
+  add('outro', TYPE_AT + endText().length * TYPE_STEP + 2, ''); // 마지막 한마디는 목소리 없이 타자로
   let at = 0;
-  out.forEach(x => { x.clip = clips.get(clipKey(x.say)); x.dur = Math.max(x.base, x.clip ? x.clip.duration + .7 : 0); x.at = at; at += x.dur; });
+  out.forEach(x => { x.clip = x.say ? clips.get(clipKey(x.say)) : undefined; x.dur = Math.max(x.base, x.clip ? x.clip.duration + .7 : 0); x.at = at; at += x.dur; });
   return line = out;
 }
 const duration = () => { const l = scenes(), e = l[l.length - 1]; return e.at + e.dur; };
@@ -493,6 +499,25 @@ function drawPage(c, all, k, u, dur) {
   g.globalAlpha = 1;
 }
 
+// 마지막 한마디: 줄바꿈을 먼저 정해 두고 한 글자씩 보여 준다.
+function typeEnd(c, y, u) {
+  const text = endText(), parts = text.replace(/([.!?]) +/g, '$1\n').split('\n'), note = !/품질|판매/.test(text);
+  const bottom = note ? 1470 : 1530;
+  let size = 92, rows;
+  do { size -= 4; g.font = `${size}px ${DISPLAY}`; rows = parts.flatMap(t => wrap(t, R - L)); } while (y + (rows.length - 1) * size * 1.2 > bottom && size > 44);
+  let left = Math.floor((u - TYPE_AT) / TYPE_STEP) + 1, x = L, cy = y;
+  const all = rows.reduce((n, l) => n + l.length, 0), typing = left < all;
+  g.fillStyle = c.hot;
+  rows.forEach((l, i) => {
+    if (left <= 0) return;
+    const part = l.slice(0, left); left -= l.length;
+    g.fillText(part, L, y + i * size * 1.2); x = L + g.measureText(part).width; cy = y + i * size * 1.2;
+  });
+  if (u > TYPE_AT - .5 && (typing || Math.floor(u * 2.5) % 2 === 0)) g.fillRect(x + 8, cy - size * .8, 10, size * .95); // 깜박이는 커서
+  // 문구를 바꿔도 순위의 뜻은 작게 남긴다
+  if (note) { g.fillStyle = c.fg; g.font = `600 34px ${BODY}`; g.fillText('AI가 추천한 순위이며 품질이나 판매 순위가 아니에요.', L, 1535); }
+}
+
 function draw(t) {
   const c = THEMES[S.theme], items = list(), n = items.length;
   backdrop(c);
@@ -531,9 +556,8 @@ function draw(t) {
     return;
   }
 
-  g.fillStyle = c.hot;
-  let y = block($('end').value.trim() || '여러분의 1위는?', L, n > 5 ? 390 : 480, R - L, 112, 2);
-  y = n > 5 ? Math.max(y, 560) + 50 : Math.max(y, 640) + 40;
+  g.fillStyle = c.fg; g.font = `80px ${DISPLAY}`; g.fillText('최종 순위', L, 370);
+  const y = n > 5 ? 480 : 520;
   const gap = n > 5 ? 92 : 118, fs = n > 5 ? 62 : 76;
   items.forEach((it, k) => {
     const e = ease((u - k * .07) / .35);
@@ -542,16 +566,36 @@ function draw(t) {
     fit(it.name, R - L - 100, fs, DISPLAY, 44);
     g.fillText(clip(it.name, R - L - 100), L + 100 + (1 - e) * -60, y + k * gap);
   });
-  g.globalAlpha = 1; g.fillStyle = c.fg; g.font = `600 36px ${BODY}`;
-  g.fillText('AI가 추천한 순위예요.', L, 1390);
-  g.fillText('품질이나 판매 순위가 아니에요.', L, 1442);
+  g.globalAlpha = 1;
+  typeEnd(c, y + n * gap + 70, u);
 }
 
 /* ---------- 소리: 내 음악을 고르지 않으면 모두 직접 합성 ---------- */
 let ac = null, song = null;
 const sound = () => document.querySelector('[name=snd]:checked').value;
+// 짧은 잡음으로 만드는 두드리는 소리
+function hitter(out) {
+  const noise = ac.createBuffer(1, ac.sampleRate * .2, ac.sampleRate), nd = noise.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  return (at, len, vol, freq) => {
+    const b = ac.createBufferSource(), f = ac.createBiquadFilter(), a = ac.createGain();
+    b.buffer = noise; f.type = 'bandpass'; f.frequency.value = freq;
+    a.gain.setValueAtTime(vol, at); a.gain.exponentialRampToValueAtTime(.001, at + len);
+    b.connect(f).connect(a).connect(out); b.start(at); b.stop(at + len);
+  };
+}
+// 타자 소리: 글자마다 딸깍 소리와 낮은 울림, 빈칸은 조금 무겁게
+function typing(out) {
+  const hit = hitter(out), from = scenes()[scenes().length - 1].at + TYPE_AT;
+  [...endText()].forEach((ch, i) => {
+    const at = from + i * TYPE_STEP + Math.random() * .015, space = ch === ' ';
+    hit(at, .03, space ? .9 : 1.5, 2600 + Math.random() * 900);
+    hit(at + .004, .05, space ? 1.4 : .9, 380 + Math.random() * 90);
+  });
+}
 function score(out) {
-  const style = sound(), l = scenes(), total = duration(), t0 = 0, end = total, beat = .525, bar = beat * 4;
+  const style = sound(), l = scenes(), total = duration(), t0 = 0, end = l[l.length - 1].at + TYPE_AT, // 타자 소리가 들리게 음악은 그 앞에서 끝낸다
+     beat = .525, bar = beat * 4;
   const ranks = l.filter(x => x.type === 'rank'), finale = ranks[ranks.length - 1].at;
   const tone = (at, f0, f1, len, vol, type, attack = 0) => {
     const o = ac.createOscillator(), a = ac.createGain();
@@ -561,14 +605,7 @@ function score(out) {
     a.gain.exponentialRampToValueAtTime(.001, at + len);
     o.connect(a).connect(out); o.start(at); o.stop(at + len);
   };
-  const noise = ac.createBuffer(1, ac.sampleRate * .2, ac.sampleRate), nd = noise.getChannelData(0);
-  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-  const hit = (at, len, vol, freq) => {
-    const b = ac.createBufferSource(), f = ac.createBiquadFilter(), a = ac.createGain();
-    b.buffer = noise; f.type = 'bandpass'; f.frequency.value = freq;
-    a.gain.setValueAtTime(vol, at); a.gain.exponentialRampToValueAtTime(.001, at + len);
-    b.connect(f).connect(a).connect(out); b.start(at); b.stop(at + len);
-  };
+  const hit = hitter(out);
   const steps = (len, fn) => { for (let k = 0, at = t0; at < end - .3; k++, at = t0 + k * len) fn(k, at); };
 
   if (style === 'beat') steps(beat, (k, at) => {
@@ -645,7 +682,7 @@ async function speak(alive) {
   if (!voice()) return;
   while (making) await making.catch(() => {});
   making = (async () => {
-    const texts = [...new Set(scenes().map(x => x.say))].filter(t => !clips.has(clipKey(t)));
+    const texts = [...new Set(scenes().map(x => x.say))].filter(t => t && !clips.has(clipKey(t)));
     for (const [i, t] of texts.entries()) {
       if (!alive()) return;
       say(`나레이션을 만들고 있어요. ${i + 1}/${texts.length} · 이 화면을 켜 두세요`);
@@ -681,6 +718,7 @@ async function renderAudio() {
   const gain = ac.createGain(), soft = ac.createDynamicsCompressor(); // 소리가 겹쳐도 깨지지 않게
   gain.gain.value = voice() ? .22 : .7; gain.connect(soft); soft.connect(ac.destination); // 말할 때는 음악을 작게
   if (sound() !== 'off') score(gain);
+  typing(soft);
   scenes().forEach(x => { if (!x.clip) return; const b = ac.createBufferSource(); b.buffer = x.clip; b.connect(soft); b.start(x.at + .2); });
   return track = await ac.startRendering();
 }
@@ -767,7 +805,7 @@ async function tidy(blob, mp4) {
 
 function lock(on) {
   S.busy = on;
-  document.querySelectorAll('#f input,#f select,#f textarea,#quick button,#check,#listen,#play,#seek').forEach(e => { e.disabled = on; });
+  document.querySelectorAll('#f input,#f select,#f textarea,#quick button,#found button,#check,#listen,#play,#seek').forEach(e => { e.disabled = on; });
   $('make').textContent = on ? '취소' : '영상 만들기';
 }
 $('make').onclick = async () => {
@@ -853,7 +891,7 @@ function texts() {
 }
 async function loadInfo(d) {
   const shown = d.rankings.slice(0, TOP), miss = shown.filter(r => !r.info && r.id);
-  await Promise.all(miss.map(async r => { try { r.info = await get(`/api/genrank?brand=${r.id}`); } catch (e) { console.error(e); } }));
+  await Promise.all(miss.map(async r => { try { r.info = await get(`/api/data?brand=${r.id}`); } catch (e) { console.error(e); } }));
   const bad = shown.filter(r => !r.info).length;
   $('moreInfo').textContent = bad ? `정보를 불러오지 못한 브랜드가 ${bad}곳 있어서 영상에서 빠져요. 잠시 뒤 다시 확인해 주세요.` : '고친 문구가 영상과 나레이션에 그대로 들어가요.';
 }
@@ -922,7 +960,19 @@ async function get(url) {
   if (!r.ok) throw Object.assign(new Error(j.code), { code:j.code });
   return j;
 }
-function fill(cats) { $('cat').replaceChildren(...cats.map(c => new Option(c.name, c.key))); }
+// 한글 가나다순으로 묶고, 영문이나 숫자로 시작하는 이름은 맨 뒤에 둔다.
+function groupOf(name) {
+  const c = name.charCodeAt(0) - 0xac00;
+  return c >= 0 && c < 11172 ? 'ㄱㄱㄴㄷㄷㄹㅁㅂㅂㅅㅅㅇㅈㅈㅊㅋㅌㅍㅎ'[Math.floor(c / 588)] : '영문·숫자';
+}
+function fill(cats) {
+  const groups = new Map();
+  [...cats].sort((a, b) => a.name.localeCompare(b.name, 'ko')).forEach(c => { const k = groupOf(c.name); groups.set(k, [...(groups.get(k) || []), c]); });
+  const keys = [...groups.keys()].sort((a, b) => (a.length > 1) - (b.length > 1) || a.localeCompare(b, 'ko'));
+  $('cat').replaceChildren(...keys.map(k => {
+    const g = document.createElement('optgroup'); g.label = k; g.append(...groups.get(k).map(c => new Option(c.name, c.key))); return g;
+  }));
+}
 // 결과를 화면에도 글로 보여 준다.
 function showResult() {
   const box = (title, rows, tag) => {
@@ -956,7 +1006,7 @@ async function pick() {
   if (!S.live) { S.data = SAMPLES[key]; S.ai = sampleAi(S.data); info('샘플 결과예요.'); return done(key); }
   $('check').disabled = true; info('순위와 AI별 선택을 불러오고 있어요.');
   try {
-    const q = `/api/genrank?key=${encodeURIComponent(key)}`;
+    const q = `/api/data?key=${encodeURIComponent(key)}`;
     const [d, a] = await Promise.all([get(q), get(q + '&view=ai').catch(e => { console.error(e); return null; })]);
     if (id !== loadId) return;
     if (d.rankings.length < 3) { info('이 주제는 공개된 순위가 부족해요. 다른 주제를 골라 주세요.'); return; }
@@ -972,30 +1022,33 @@ async function pick() {
 }
 $('check').onclick = pick;
 $('cat').onchange = choose;
-let wait;
-$('q').oninput = () => {
-  clearTimeout(wait);
-  wait = setTimeout(() => {
-    const q = $('q').value.trim(), hit = S.cats.filter(c => c.name.includes(q));
-    if (!hit.length) return say('찾는 카테고리가 없어요.');
-    fill(hit); choose();
-  }, 500);
-};
+// 입력하는 대로 맞는 주제를 버튼으로 보여 준다.
+const plain = t => t.toLowerCase().replace(/[\s·,()\-]/g, '');
+function find() {
+  const q = plain($('q').value), hit = q ? S.cats.filter(c => plain(c.name).includes(q)) : [];
+  hit.sort((a, b) => plain(b.name).startsWith(q) - plain(a.name).startsWith(q) || a.name.localeCompare(b.name, 'ko'));
+  $('foundInfo').hidden = !q; $('found').hidden = !hit.length;
+  $('foundInfo').textContent = !hit.length ? '맞는 주제가 없어요. 더 짧은 말이나 다른 말로 찾아 보세요.'
+    : `${hit.length}개를 찾았어요. 눌러서 고르세요.${hit.length > 12 ? ' 앞의 12개만 보여요.' : ''}`;
+  $('found').replaceChildren(...hit.slice(0, 12).map(topic));
+}
+function topic(c) {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = c.name;
+  b.onclick = () => { $('cat').value = c.key; $('q').value = ''; find(); choose(); $('checkInfo').textContent = `고른 주제: ${c.name}. 위의 버튼을 눌러 주세요.`; $('check').scrollIntoView({ block:'center', behavior:'smooth' }); };
+  return b;
+}
+$('q').oninput = find;
 (async () => {
   fill(Object.entries(SAMPLES).map(([key, v]) => ({ key, name:v.name })));
   choose(); $('checkInfo').textContent = '';
   try {
-    const { categories } = await get('/api/genrank');
+    const { categories } = await get('/api/data');
     if (!categories.length) throw new Error('empty');
     S.cats = categories; S.live = true;
     fill(categories); $('q').hidden = false;
     const hot = HOT.map(n => categories.find(c => c.name === n)).filter(Boolean);
     if (hot.length) { $('cat').value = hot[0].key; $('quick').hidden = false; }
-    hot.forEach(c => {
-      const b = document.createElement('button'); b.type = 'button'; b.textContent = c.name;
-      b.onclick = () => { $('q').value = ''; fill(S.cats); $('cat').value = c.key; choose(); };
-      $('quick').append(b);
-    });
+    $('quick').append(...hot.map(topic));
     $('mode').textContent = 'GenRank.com의 최신 AI 추천 순위로 만들어요.';
   } catch { $('mode').textContent = '지금은 샘플 데이터예요. API를 연결하면 실제 순위로 바뀌어요.'; }
   pick(); // 첫 주제는 바로 보여 준다

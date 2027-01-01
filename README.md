@@ -7,6 +7,8 @@ AI가 추천한 브랜드 순위와 순위 정보를 9:16 세로 영상으로 �
 1. 7위부터 1위까지 차례로 공개
 2. 1위부터 브랜드 소개, 전체 중 순위, 함께 자주 나온 이름, AI 답변이 참고한 곳을 표시
 
+3. 마지막 한마디가 타자 소리와 함께 한 글자씩 등장
+
 AI마다 가장 많이 언급한 이름은 화면의 결과 목록에서 볼 수 있습니다.
 여자·남자 AI 음성 나레이션을 넣을 수 있습니다.
 
@@ -24,17 +26,17 @@ AI마다 가장 많이 언급한 이름은 화면의 결과 목록에서 볼 수
 
 | 경로 | 쓰는 곳 | 코드 |
 | --- | --- | --- |
-| `GET /categories` | 카테고리 목록 | `api/genrank.js` |
-| `GET /categories/{key}/rankings` | 순위와 지난 순위 | `api/genrank.js` |
-| `GET /categories/{key}/matrix` | AI별 브랜드 언급 횟수 | `api/genrank.js` |
-| `GET /entities/{id}/overview` | 브랜드 소개, 4주 언급 횟수, 카테고리 전체 수, 함께 나온 이름, AI 답변이 참고한 사이트 | `api/genrank.js` |
+| `GET /categories` | 카테고리 목록 | `genrank.js` |
+| `GET /categories/{key}/rankings` | 순위와 지난 순위 | `genrank.js` |
+| `GET /categories/{key}/matrix` | AI별 브랜드 언급 횟수 | `genrank.js` |
+| `GET /entities/{id}/overview` | 브랜드 소개, 4주 언급 횟수, 카테고리 전체 수, 함께 나온 이름, AI 답변이 참고한 사이트 | `genrank.js` |
 
 호출 한도를 아끼려고 목록과 브랜드 소개는 6시간, 순위와 AI별 횟수는 1시간 동안 저장해 씁니다.
 
 ## 구조
 
 - `index.html`: 화면, 영상 그리기, 녹화
-- `api/genrank.js`: 키를 숨긴 채 API를 부르는 서버 함수
+- `genrank.js`, `api/data.js`: 키를 숨긴 채 API를 부르는 서버 함수
 
 영상은 사용자의 브라우저에서 만들어지며 사진과 영상은 서버로 전송되지 않습니다.
 저장 형식은 브라우저에 따라 MP4 또는 WebM입니다.
